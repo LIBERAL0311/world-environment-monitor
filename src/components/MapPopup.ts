@@ -1,4 +1,4 @@
-import type { ConflictZone, Hotspot, NewsItem, MilitaryBase, StrategicWaterway, APTGroup, NuclearFacility, EconomicCenter, GammaIrradiator, Pipeline, UnderseaCable, CableAdvisory, RepairShip, InternetOutage, AIDataCenter, AisDisruptionEvent, SocialUnrestEvent, MilitaryFlight, MilitaryVessel, MilitaryFlightCluster, MilitaryVesselCluster, NaturalEvent, Port, Spaceport, CriticalMineralProject, CyberThreat } from '@/types';
+import type { ConflictZone, Hotspot, NewsItem, MilitaryBase, StrategicWaterway, APTGroup, NuclearFacility, EconomicCenter, GammaIrradiator, Pipeline, UnderseaCable, CableAdvisory, RepairShip, InternetOutage, AIDataCenter, AisDisruptionEvent, SocialUnrestEvent, MilitaryFlight, MilitaryVessel, MilitaryFlightCluster, MilitaryVesselCluster, NaturalEvent, Port, Spaceport, CriticalMineralProject, CyberThreat, AirQualitySite, TemperaturePoint, PowerPlant, CleanEnergySharePoint } from '@/types';
 import type { AirportDelayAlert } from '@/services/aviation';
 import type { Earthquake } from '@/services/earthquakes';
 import type { WeatherAlert } from '@/services/weather';
@@ -14,7 +14,7 @@ import { getNaturalEventIcon } from '@/services/eonet';
 import { getHotspotEscalation, getEscalationChange24h } from '@/services/hotspot-escalation';
 import { getCableHealthRecord } from '@/services/cable-health';
 
-export type PopupType = 'conflict' | 'hotspot' | 'earthquake' | 'weather' | 'base' | 'waterway' | 'apt' | 'cyberThreat' | 'nuclear' | 'economic' | 'irradiator' | 'pipeline' | 'cable' | 'cable-advisory' | 'repair-ship' | 'outage' | 'datacenter' | 'datacenterCluster' | 'ais' | 'protest' | 'protestCluster' | 'flight' | 'militaryFlight' | 'militaryVessel' | 'militaryFlightCluster' | 'militaryVesselCluster' | 'natEvent' | 'port' | 'spaceport' | 'mineral' | 'startupHub' | 'cloudRegion' | 'techHQ' | 'accelerator' | 'techEvent' | 'techHQCluster' | 'techEventCluster' | 'techActivity' | 'geoActivity' | 'stockExchange' | 'financialCenter' | 'centralBank' | 'commodityHub';
+export type PopupType = 'conflict' | 'hotspot' | 'earthquake' | 'weather' | 'base' | 'waterway' | 'apt' | 'cyberThreat' | 'nuclear' | 'economic' | 'irradiator' | 'pipeline' | 'cable' | 'cable-advisory' | 'repair-ship' | 'outage' | 'datacenter' | 'datacenterCluster' | 'ais' | 'protest' | 'protestCluster' | 'flight' | 'militaryFlight' | 'militaryVessel' | 'militaryFlightCluster' | 'militaryVesselCluster' | 'natEvent' | 'port' | 'spaceport' | 'mineral' | 'startupHub' | 'cloudRegion' | 'techHQ' | 'accelerator' | 'techEvent' | 'techHQCluster' | 'techEventCluster' | 'techActivity' | 'geoActivity' | 'stockExchange' | 'financialCenter' | 'centralBank' | 'commodityHub' | 'airQuality' | 'temperature' | 'powerPlant' | 'cleanEnergyShare';
 
 interface TechEventPopupData {
   id: string;
@@ -120,7 +120,7 @@ interface DatacenterClusterData {
 
 interface PopupData {
   type: PopupType;
-  data: ConflictZone | Hotspot | Earthquake | WeatherAlert | MilitaryBase | StrategicWaterway | APTGroup | CyberThreat | NuclearFacility | EconomicCenter | GammaIrradiator | Pipeline | UnderseaCable | CableAdvisory | RepairShip | InternetOutage | AIDataCenter | AisDisruptionEvent | SocialUnrestEvent | AirportDelayAlert | MilitaryFlight | MilitaryVessel | MilitaryFlightCluster | MilitaryVesselCluster | NaturalEvent | Port | Spaceport | CriticalMineralProject | StartupHub | CloudRegion | TechHQ | Accelerator | TechEventPopupData | TechHQClusterData | TechEventClusterData | ProtestClusterData | DatacenterClusterData | TechHubActivity | GeoHubActivity | StockExchangePopupData | FinancialCenterPopupData | CentralBankPopupData | CommodityHubPopupData;
+  data: ConflictZone | Hotspot | Earthquake | WeatherAlert | MilitaryBase | StrategicWaterway | APTGroup | CyberThreat | NuclearFacility | EconomicCenter | GammaIrradiator | Pipeline | UnderseaCable | CableAdvisory | RepairShip | InternetOutage | AIDataCenter | AisDisruptionEvent | SocialUnrestEvent | AirportDelayAlert | MilitaryFlight | MilitaryVessel | MilitaryFlightCluster | MilitaryVesselCluster | NaturalEvent | Port | Spaceport | CriticalMineralProject | StartupHub | CloudRegion | TechHQ | Accelerator | TechEventPopupData | TechHQClusterData | TechEventClusterData | ProtestClusterData | DatacenterClusterData | TechHubActivity | GeoHubActivity | StockExchangePopupData | FinancialCenterPopupData | CentralBankPopupData | CommodityHubPopupData | AirQualitySite | TemperaturePoint | PowerPlant | CleanEnergySharePoint;
   relatedNews?: NewsItem[];
   x: number;
   y: number;
@@ -428,9 +428,178 @@ export class MapPopup {
         return this.renderCentralBankPopup(data.data as CentralBankPopupData);
       case 'commodityHub':
         return this.renderCommodityHubPopup(data.data as CommodityHubPopupData);
+      case 'airQuality':
+        return this.renderAirQualityPopup(data.data as AirQualitySite);
+      case 'temperature':
+        return this.renderTemperaturePopup(data.data as TemperaturePoint);
+      case 'powerPlant':
+        return this.renderPowerPlantPopup(data.data as PowerPlant);
+      case 'cleanEnergyShare':
+        return this.renderCleanEnergySharePopup(data.data as CleanEnergySharePoint);
       default:
         return '';
     }
+  }
+
+
+
+  private renderTemperaturePopup(point: TemperaturePoint): string {
+    const placeName = point.nameZh && document.documentElement.lang.startsWith('zh') ? point.nameZh : point.name;
+    return `
+      <div class="popup-header weather">
+        <span class="popup-title">${escapeHtml(placeName)}</span>
+        <button class="popup-close">×</button>
+      </div>
+      <div class="popup-body">
+        <div class="popup-stats">
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.cityName')}</span>
+            <span class="stat-value">${escapeHtml(placeName)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.temperature')}</span>
+            <span class="stat-value">${escapeHtml(String(point.temperature))}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.unit')}</span>
+            <span class="stat-value">${escapeHtml(point.unit)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.timestamp')}</span>
+            <span class="stat-value">${escapeHtml(point.timestamp)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.source')}</span>
+            <span class="stat-value">${escapeHtml(point.source)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+
+
+  private renderCleanEnergySharePopup(item: CleanEnergySharePoint): string {
+    const country = item.countryZh && document.documentElement.lang.startsWith('zh') ? item.countryZh : item.country;
+    return `
+      <div class="popup-header weather">
+        <span class="popup-title">${escapeHtml(country)}</span>
+        <button class="popup-close">×</button>
+      </div>
+      <div class="popup-body">
+        <div class="popup-stats">
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.country')}</span>
+            <span class="stat-value">${escapeHtml(country)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.cleanSharePct')}</span>
+            <span class="stat-value">${escapeHtml(String(item.cleanSharePct))}%</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.year')}</span>
+            <span class="stat-value">${escapeHtml(String(item.year))}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.source')}</span>
+            <span class="stat-value">${escapeHtml(item.source)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderPowerPlantPopup(plant: PowerPlant): string {
+    const country = plant.countryZh && document.documentElement.lang.startsWith('zh') ? plant.countryZh : plant.country;
+    return `
+      <div class="popup-header weather">
+        <span class="popup-title">${escapeHtml(plant.name)}</span>
+        <button class="popup-close">×</button>
+      </div>
+      <div class="popup-body">
+        <div class="popup-stats">
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.powerPlantName')}</span>
+            <span class="stat-value">${escapeHtml(plant.name)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.country')}</span>
+            <span class="stat-value">${escapeHtml(country)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.fuelType')}</span>
+            <span class="stat-value">${escapeHtml(plant.primaryFuel)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.capacityMw')}</span>
+            <span class="stat-value">${escapeHtml(String(plant.capacityMw))}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.source')}</span>
+            <span class="stat-value">${escapeHtml(plant.source)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderAirQualityPopup(site: AirQualitySite): string {
+    const cityName = site.cityZh && document.documentElement.lang.startsWith('zh') ? site.cityZh : site.city;
+    const formatValue = (value?: number | null): string => {
+      if (typeof value !== 'number' || Number.isNaN(value)) return t('components.deckgl.environment.popup.notAvailable');
+      return String(value);
+    };
+
+    return `
+      <div class="popup-header weather">
+        <span class="popup-title">${escapeHtml(cityName)}</span>
+        <button class="popup-close">×</button>
+      </div>
+      <div class="popup-body">
+        <div class="popup-stats">
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.cityName')}</span>
+            <span class="stat-value">${escapeHtml(cityName)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.pm25Value')}</span>
+            <span class="stat-value">${escapeHtml(formatValue(site.pm25))}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.pm10Value')}</span>
+            <span class="stat-value">${escapeHtml(formatValue(site.pm10))}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.no2Value')}</span>
+            <span class="stat-value">${escapeHtml(formatValue(site.no2))}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.o3Value')}</span>
+            <span class="stat-value">${escapeHtml(formatValue(site.o3))}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.so2Value')}</span>
+            <span class="stat-value">${escapeHtml(formatValue(site.so2))}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.coValue')}</span>
+            <span class="stat-value">${escapeHtml(formatValue(site.co))}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.unit')}</span>
+            <span class="stat-value">${escapeHtml(site.unit)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.timestamp')}</span>
+            <span class="stat-value">${escapeHtml(site.timestamp)}</span>
+          </div>
+          <div class="popup-stat">
+            <span class="stat-label">${t('components.deckgl.environment.popup.source')}</span>
+            <span class="stat-value">${escapeHtml(site.source)}</span>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   private renderConflictPopup(conflict: ConflictZone): string {

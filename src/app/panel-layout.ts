@@ -14,6 +14,7 @@ import {
   GdeltIntelPanel,
   LiveNewsPanel,
   LiveWebcamsPanel,
+  EnvironmentalSummaryPanel,
   CIIPanel,
   CascadePanel,
   StrategicRiskPanel,
@@ -34,7 +35,6 @@ import {
   TradePolicyPanel,
   SupplyChainPanel,
 } from '@/components';
-import { SatelliteFiresPanel } from '@/components/SatelliteFiresPanel';
 import { PositiveNewsFeedPanel } from '@/components/PositiveNewsFeedPanel';
 import { CountersPanel } from '@/components/CountersPanel';
 import { ProgressChartsPanel } from '@/components/ProgressChartsPanel';
@@ -329,13 +329,17 @@ export class PanelLayoutManager implements AppModule {
     const marketsPanel = new MarketPanel();
     this.ctx.panels['markets'] = marketsPanel;
 
-    const monitorPanel = new MonitorPanel(this.ctx.monitors);
-    this.ctx.panels['monitors'] = monitorPanel;
-    monitorPanel.onChanged((monitors) => {
-      this.ctx.monitors = monitors;
-      saveToStorage(STORAGE_KEYS.monitors, monitors);
-      this.callbacks.updateMonitorResults();
-    });
+    if (SITE_VARIANT === 'full') {
+      this.ctx.panels['monitors'] = new EnvironmentalSummaryPanel('monitors', 'health', t('components.environmentSummary.layerHealth'));
+    } else {
+      const monitorPanel = new MonitorPanel(this.ctx.monitors);
+      this.ctx.panels['monitors'] = monitorPanel;
+      monitorPanel.onChanged((monitors) => {
+        this.ctx.monitors = monitors;
+        saveToStorage(STORAGE_KEYS.monitors, monitors);
+        this.callbacks.updateMonitorResults();
+      });
+    }
 
     const commoditiesPanel = new CommoditiesPanel();
     this.ctx.panels['commodities'] = commoditiesPanel;
@@ -361,10 +365,14 @@ export class PanelLayoutManager implements AppModule {
     this.ctx.newsPanels['middleeast'] = middleeastPanel;
     this.ctx.panels['middleeast'] = middleeastPanel;
 
-    const layoffsPanel = new NewsPanel('layoffs', t('panels.layoffs'));
-    this.attachRelatedAssetHandlers(layoffsPanel);
-    this.ctx.newsPanels['layoffs'] = layoffsPanel;
-    this.ctx.panels['layoffs'] = layoffsPanel;
+    if (SITE_VARIANT === 'full') {
+      this.ctx.panels['layoffs'] = new EnvironmentalSummaryPanel('layoffs', 'coverage', t('components.environmentSummary.dataCoverage'));
+    } else {
+      const layoffsPanel = new NewsPanel('layoffs', t('panels.layoffs'));
+      this.attachRelatedAssetHandlers(layoffsPanel);
+      this.ctx.newsPanels['layoffs'] = layoffsPanel;
+      this.ctx.panels['layoffs'] = layoffsPanel;
+    }
 
     const aiPanel = new NewsPanel('ai', t('panels.ai'));
     this.attachRelatedAssetHandlers(aiPanel);
@@ -503,8 +511,7 @@ export class PanelLayoutManager implements AppModule {
       const cascadePanel = new CascadePanel();
       this.ctx.panels['cascade'] = cascadePanel;
 
-      const satelliteFiresPanel = new SatelliteFiresPanel();
-      this.ctx.panels['satellite-fires'] = satelliteFiresPanel;
+      this.ctx.panels['satellite-fires'] = new EnvironmentalSummaryPanel('satellite-fires', 'wildfire', t('panels.satelliteFires'));
 
       const strategicRiskPanel = new StrategicRiskPanel();
       strategicRiskPanel.setLocationClickHandler((lat, lon) => {
@@ -549,16 +556,25 @@ export class PanelLayoutManager implements AppModule {
     }
 
     if (SITE_VARIANT !== 'happy') {
-      const liveNewsPanel = new LiveNewsPanel();
-      this.ctx.panels['live-news'] = liveNewsPanel;
+      if (SITE_VARIANT === 'full') {
+        this.ctx.panels['live-news'] = new EnvironmentalSummaryPanel('live-news', 'overview');
+        this.ctx.panels['live-webcams'] = new EnvironmentalSummaryPanel('live-webcams', 'status');
+      } else {
+        const liveNewsPanel = new LiveNewsPanel();
+        this.ctx.panels['live-news'] = liveNewsPanel;
 
-      const liveWebcamsPanel = new LiveWebcamsPanel();
-      this.ctx.panels['live-webcams'] = liveWebcamsPanel;
+        const liveWebcamsPanel = new LiveWebcamsPanel();
+        this.ctx.panels['live-webcams'] = liveWebcamsPanel;
+      }
 
       this.ctx.panels['events'] = new TechEventsPanel('events');
 
-      const serviceStatusPanel = new ServiceStatusPanel();
-      this.ctx.panels['service-status'] = serviceStatusPanel;
+      if (SITE_VARIANT === 'full') {
+        this.ctx.panels['service-status'] = new EnvironmentalSummaryPanel('service-status', 'status', t('components.environmentSummary.sourceStatus'));
+      } else {
+        const serviceStatusPanel = new ServiceStatusPanel();
+        this.ctx.panels['service-status'] = serviceStatusPanel;
+      }
 
       const techReadinessPanel = new TechReadinessPanel();
       this.ctx.panels['tech-readiness'] = techReadinessPanel;

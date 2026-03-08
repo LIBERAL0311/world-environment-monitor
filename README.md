@@ -2,6 +2,128 @@
 
 **Real-time global intelligence dashboard** — AI-powered news aggregation, geopolitical monitoring, and infrastructure tracking in a unified situational awareness interface.
 
+
+## Environmental Competition Edition / 环境竞赛版
+
+### Project Name / 项目名称
+**Global Environmental Monitor / 全球环境监测平台**
+
+### Project Summary / 项目简介
+Global Environmental Monitor is a competition-focused environmental intelligence experience built on the existing World Monitor map architecture. It provides a bilingual (English / 中文) presentation with real-time and reliable demo-safe layers for **air quality**, **temperature**, **natural events**, **wildfires**, **weather alerts**, **climate anomalies**, **power plants**, and **clean energy transition signals**.
+
+该版本面向竞赛展示，基于现有地图框架快速构建“可运行、可讲解、可部署”的环境监测平台；支持中英文切换，并兼顾真实数据与演示稳定性。
+
+### Problem Statement / 问题定义
+- Environmental data is fragmented across platforms, hard to compare spatially, and difficult to explain in short presentations.
+- Student teams need a stable product that can run reliably in demos without complex infrastructure.
+
+### Why this matters for energy conservation, emission reduction, and green development / 与节能减排和绿色发展相关性
+- Connects pollution, climate, and energy-transition indicators in one view to support low-carbon awareness and action.
+- Helps explain environmental risk and transition progress with intuitive geospatial evidence.
+- Supports education, governance communication, and public understanding of green development goals.
+
+### Core Functional Modules / 核心功能模块
+1. **Real-time Environment / 近实时环境状态**
+   - Air Quality, Temperature, Natural Events, Wildfires, Weather Alerts, Climate Anomalies.
+2. **Emissions & Sources / 排放与来源**
+   - Power Plants (sampled source inventory for map-based source context).
+3. **Energy & Transition / 能源与转型**
+   - Clean Energy Share (country-level transition indicator).
+4. **Environmental Dashboard Shell / 环境化仪表盘**
+   - Environmental Overview, Monitoring Status, Data Coverage, Layer Health, Source Status.
+5. **Bilingual UX / 双语体验**
+   - UI language switcher for English and 中文 in touched competition flows.
+
+### Module Data Status (Real vs Bundled vs Reused) / 模块数据来源状态
+| Module | Type | Notes |
+|---|---|---|
+| Air Quality / 空气质量 | **Real-data primary + mock fallback** | Open-Meteo AQ primary path; mock fallback for demo resilience |
+| Temperature (2m) / 温度（2米） | **Real data** | Open-Meteo temperature points |
+| Natural Events / 自然事件 | **Reused existing** | Existing EONET + GDACS integration path |
+| Wildfires / 山火热点 | **Reused existing** | Existing FIRMS-based path |
+| Weather Alerts / 天气预警 | **Reused existing** | Existing weather alert pipeline |
+| Climate Anomalies / 气候异常 | **Reused existing** | Existing anomaly data + map rendering |
+| Power Plants / 电厂排放源 | **Bundled static sample** | Competition-safe source inventory snapshot |
+| Clean Energy Share / 清洁能源占比 | **Bundled static sample** | Country-level transition indicator sample |
+
+### Technical Architecture / 技术架构
+- **Frontend:** React + TypeScript + Vite.
+- **Map stack:** MapLibre GL + deck.gl layers.
+- **State and URL:** existing URL state controls (`layers`, `timeRange`, `view`, `zoom`, `lat`, `lon`) preserved.
+- **Data loading:** existing centralized loader paths reused; new environmental services kept modular and low-risk.
+- **Localization:** existing i18n locale resources (`en`, `zh`) with UI language switching.
+- **Deployment target:** HTTPS web deployment on Vercel (recommended for competition delivery).
+
+### Demo Mode / Judge View Usage / 演示模式与评审视角
+- Use the environmental full variant with environmental layers pre-enabled.
+- Recommended judge-view URL template:
+
+```text
+/?layers=airQualitySites,temperature,powerPlants,cleanEnergyShare,natural,fires,weather,climate&timeRange=7d&view=asia&zoom=2.15&lat=30&lon=110
+```
+
+- Suggested click order during demo:
+  1. Toggle language (EN / 中文)
+  2. Air Quality popup
+  3. Temperature popup
+  4. Power Plants layer
+  5. Clean Energy Share layer
+  6. Briefly summarize lower dashboard status cards
+
+### Deployment Instructions (Competition Quick Path) / 部署说明
+1. Push repository to GitHub.
+2. Import project in Vercel.
+3. Build settings:
+   - **Framework preset:** Vite
+   - **Build command:** `npm run build`
+   - **Output directory:** `dist`
+4. Environment variables:
+   - Required for core competition demo: **none**
+   - Recommended: `VITE_VARIANT=full`
+   - Optional: provider keys in `.env.example` for non-core feeds.
+5. Deploy Preview first, validate judge-view URL, then promote to Production.
+
+### Known Limitations / 已知限制
+- Some environmental data layers are sample/bundled snapshots rather than live official feeds.
+- Wildfire and some reused sources depend on upstream availability and may show limited coverage.
+- Country-specific official environmental adapters are not fully implemented yet.
+- Time range behavior is robust for UI/state but not all sources provide full historical depth.
+
+### Future Extension Roadmap / 后续扩展路线
+1. Add optional country-specific official-source adapters under a unified source interface.
+2. Introduce lightweight anomaly/hotspot highlighting for stronger judge storytelling.
+3. Expand emissions metrics (e.g., electricity carbon intensity / coal share) with stable data snapshots.
+4. Add transparent source-quality scoring and richer data freshness diagnostics.
+5. Prepare final bilingual demo video and public report package.
+
+### Competition Demo Script (2–3 minutes) / 竞赛演示讲稿（2–3分钟）
+**0:00–0:30 — Opening**
+- “This is Global Environmental Monitor, a bilingual environmental intelligence platform for rapid situational awareness.”
+- Show language switch (EN ↔ 中文).
+
+**0:30–1:20 — Real-time environment**
+- Open Air Quality and click one city popup: explain PM2.5 and pollutant context.
+- Open Temperature and click one point: explain 2m temperature pattern.
+- Briefly mention Natural Events/Wildfires/Weather/Climate as risk context.
+
+**1:20–2:10 — Emissions + transition**
+- Enable Power Plants layer: explain source-location perspective.
+- Enable Clean Energy Share layer: explain transition progress perspective.
+- Emphasize that one view connects environment status + emissions sources + transition signal.
+
+**2:10–3:00 — Close**
+- Show lower dashboard summary/status cards.
+- Conclude with value: “low-risk architecture, bilingual delivery, competition-ready deployment.”
+
+### Competition Submission Materials Checklist / 竞赛提交材料清单
+- [ ] HTTPS demo link (Vercel production URL)
+- [ ] GitHub repository link (this project)
+- [ ] PPT deck (problem, solution, architecture, demo story, roadmap)
+- [ ] Demo video (2–5 minutes, bilingual narration optional)
+- [ ] Written report (method, sources, limitations, future work)
+
+---
+
 [![GitHub stars](https://img.shields.io/github/stars/koala73/worldmonitor?style=social)](https://github.com/koala73/worldmonitor/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/koala73/worldmonitor?style=social)](https://github.com/koala73/worldmonitor/network/members)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
@@ -1329,6 +1451,64 @@ vercel          # Follow prompts to link/create project
 ```
 
 Add your API keys in the Vercel dashboard under **Settings → Environment Variables**, then visit your deployment URL. The free Hobby plan supports all 60+ edge functions.
+
+### Environmental Competition Deployment (HTTPS on Vercel)
+
+For the current environmental competition demo, you can deploy safely with a minimal setup:
+
+- **Framework preset**: Vite
+- **Build command**: `npm run build`
+- **Output directory**: `dist`
+- **Install command**: `npm install` (default)
+
+`vercel.json` is already included in this repository and provides security headers plus analytics rewrites, so you usually do **not** need additional Vercel config files for first deployment.
+
+#### Required Environment Variables (Competition Demo)
+
+For the environmental demo path (map + bundled/static transition/emissions layers + Open-Meteo temperature/air-quality), no secrets are strictly required to get a deploy online:
+
+- **Required**: none
+- **Recommended**: `VITE_VARIANT=full`
+
+#### Optional Environment Variables (feature-dependent)
+
+Set these only if you want the corresponding non-core features:
+
+- AI summaries/cache: `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
+- Additional feeds/providers: `NASA_FIRMS_API_KEY`, `FRED_API_KEY`, `EIA_API_KEY`, `FINNHUB_API_KEY`, `ACLED_ACCESS_TOKEN`, `CLOUDFLARE_API_TOKEN`, relay variables, etc.
+- Observability: `VITE_SENTRY_DSN`, analytics keys.
+
+See [`.env.example`](./.env.example) for the complete variable list and provider notes.
+
+#### Preview vs Production Notes
+
+- **Preview deployments** are suitable for iteration and judging rehearsals.
+- **Production deployment** should be used for the final public demo URL, with a stable branch and pinned environment settings.
+- If optional provider keys are missing, related panels may show limited/no data, but the core environmental demo layers remain deployable.
+
+### Competition Demo Checklist
+
+Before your final demo run:
+
+1. **Enable core layers**
+   - Air Quality
+   - Temperature (2m)
+   - Natural Events
+   - Wildfires
+   - Weather Alerts
+   - Climate Anomalies
+   - Power Plants
+   - Clean Energy Share
+2. **Verify language switch** (EN / 中文) for map layers, popups, and summary panels.
+3. **Know what is real vs bundled/static**
+   - Runtime real APIs: Open-Meteo temperature and air quality.
+   - Bundled/static competition datasets: power plants and clean-energy share.
+4. **Demo talking points**
+   - Reuse-first architecture for fast delivery.
+   - Bilingual UI for accessibility.
+   - Energy-transition relevance: emissions sources + clean-energy progress in one map.
+5. **Have a fallback plan**
+   - If optional feeds fail, proceed with core environmental layers and summary panels.
 
 ### Option 2: Local Development with Vercel CLI
 

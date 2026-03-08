@@ -7,6 +7,8 @@ import { MapComponent } from './Map';
 import { DeckGLMap, type DeckMapView, type CountryClickPayload } from './DeckGLMap';
 import type {
   MapLayers,
+  TemperaturePoint,
+  AirQualitySite,
   Hotspot,
   NewsItem,
   InternetOutage,
@@ -319,6 +321,18 @@ export class MapContainer {
   public setClimateAnomalies(anomalies: ClimateAnomaly[]): void {
     if (this.useDeckGL) {
       this.deckGLMap?.setClimateAnomalies(anomalies);
+    }
+  }
+
+  public setTemperaturePoints(points: TemperaturePoint[]): void {
+    if (this.useDeckGL) {
+      this.deckGLMap?.setTemperaturePoints(points);
+    }
+  }
+
+  public setAirQualitySites(sites: AirQualitySite[]): void {
+    if (this.useDeckGL) {
+      this.deckGLMap?.setAirQualitySites(sites);
     }
   }
 

@@ -48,8 +48,12 @@ export function updateMetaTagsForStory(meta: StoryMeta): void {
 }
 
 export function resetMetaTags(): void {
-  const defaultTitle = 'World Monitor - Global Situation with AI Insights';
-  const defaultDesc = 'AI-powered real-time global intelligence dashboard with live news, markets, military tracking, and geopolitical data.';
+  const storedLang = (localStorage.getItem('i18nextLng') || 'en').toLowerCase();
+  const isZh = storedLang.startsWith('zh');
+  const defaultTitle = isZh ? '全球环境监测平台' : 'Global Environmental Monitor';
+  const defaultDesc = isZh
+    ? '面向学生竞赛的环境监测平台：整合空气质量、自然事件、山火、天气预警与气候异常。'
+    : 'Environmental monitoring dashboard for student competition demos: air quality, natural events, wildfires, weather alerts, and climate anomalies.';
   
   setMetaTag('title', defaultTitle);
   setMetaTag('description', defaultDesc);

@@ -484,6 +484,10 @@ export interface PanelConfig {
 }
 
 export interface MapLayers {
+  airQualitySites?: boolean;
+  temperature?: boolean;
+  powerPlants?: boolean;
+  cleanEnergyShare?: boolean;
   conflicts: boolean;
   bases: boolean;
   cables: boolean;
@@ -531,6 +535,61 @@ export interface MapLayers {
   renewableInstallations: boolean;
   // Trade route layers
   tradeRoutes: boolean;
+}
+
+
+
+
+export interface CleanEnergySharePoint {
+  id: string;
+  country: string;
+  countryZh?: string;
+  lat: number;
+  lon: number;
+  cleanSharePct: number;
+  year: number;
+  source: string;
+}
+
+export interface PowerPlant {
+  id: string;
+  name: string;
+  country: string;
+  countryZh?: string;
+  lat: number;
+  lon: number;
+  primaryFuel: string;
+  capacityMw: number;
+  source: string;
+}
+
+export interface TemperaturePoint {
+  id: string;
+  name: string;
+  nameZh?: string;
+  lat: number;
+  lon: number;
+  temperature: number;
+  unit: string;
+  timestamp: string;
+  source: string;
+}
+
+export interface AirQualitySite {
+  id: string;
+  city: string;
+  cityZh: string;
+  lat: number;
+  lon: number;
+  pm25: number;
+  pm10?: number | null;
+  no2?: number | null;
+  o3?: number | null;
+  so2?: number | null;
+  co?: number | null;
+  unit: string;
+  timestamp: string;
+  source: string;
 }
 
 export interface AIDataCenter {
