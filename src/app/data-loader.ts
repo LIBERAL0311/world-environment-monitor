@@ -69,6 +69,8 @@ import { dataFreshness, type DataSourceId } from '@/services/data-freshness';
 import { fetchConflictEvents, fetchUcdpClassifications, fetchHapiSummary, fetchUcdpEvents, deduplicateAgainstAcled } from '@/services/conflict';
 import { fetchUnhcrPopulation } from '@/services/displacement';
 import { fetchClimateAnomalies } from '@/services/climate';
+import { fetchTemperaturePoints } from '@/services/temperature';
+import { fetchAirQualitySites } from '@/services/air-quality';
 import { enrichEventsWithExposure } from '@/services/population-exposure';
 import { debounce, getCircuitBreakerCooldownInfo } from '@/utils';
 import { isFeatureAvailable } from '@/services/runtime-config';
@@ -227,6 +229,8 @@ export class DataLoaderManager implements AppModule {
     }
 
     if (SITE_VARIANT === 'full') tasks.push({ name: 'firms', task: runGuarded('firms', () => this.loadFirmsData()) });
+    if (this.ctx.mapLayers.temperature) tasks.push({ name: 'temperature', task: runGuarded('temperature', () => this.loadTemperaturePoints()) });
+    if (this.ctx.mapLayers.airQualitySites) tasks.push({ name: 'airQualitySites', task: runGuarded('airQualitySites', () => this.loadAirQualitySites()) });
     if (this.ctx.mapLayers.natural) tasks.push({ name: 'natural', task: runGuarded('natural', () => this.loadNatural()) });
     if (SITE_VARIANT !== 'happy' && this.ctx.mapLayers.weather) tasks.push({ name: 'weather', task: runGuarded('weather', () => this.loadWeatherAlerts()) });
     if (SITE_VARIANT !== 'happy' && this.ctx.mapLayers.ais) tasks.push({ name: 'ais', task: runGuarded('ais', () => this.loadAisSignals()) });
@@ -265,6 +269,12 @@ export class DataLoaderManager implements AppModule {
           break;
         case 'weather':
           await this.loadWeatherAlerts();
+          break;
+        case 'temperature':
+          await this.loadTemperaturePoints();
+          break;
+        case 'airQualitySites':
+          await this.loadAirQualitySites();
           break;
         case 'outages':
           await this.loadOutages();
@@ -823,6 +833,35 @@ export class DataLoaderManager implements AppModule {
       this.ctx.map?.setTechEvents([]);
       this.ctx.map?.setLayerReady('techEvents', false);
       this.ctx.statusPanel?.updateFeed('Tech Events', { status: 'error', errorMessage: String(error) });
+    }
+  }
+
+
+  async loadAirQualitySites(): Promise<void> {
+    try {
+      const sites = await fetchAirQualitySites();
+      this.ctx.map?.setAirQualitySites(sites);
+      this.ctx.map?.setLayerReady('airQualitySites', sites.length > 0);
+      this.ctx.statusPanel?.updateFeed('Air Quality', { status: 'ok', itemCount: sites.length });
+    } catch (error) {
+      console.error('[AirQuality] Failed to load air quality sites:', error);
+      this.ctx.map?.setAirQualitySites([]);
+      this.ctx.map?.setLayerReady('airQualitySites', false);
+      this.ctx.statusPanel?.updateFeed('Air Quality', { status: 'error' });
+    }
+  }
+
+  async loadTemperaturePoints(): Promise<void> {
+    try {
+      const points = await fetchTemperaturePoints();
+      this.ctx.map?.setTemperaturePoints(points);
+      this.ctx.map?.setLayerReady('temperature', points.length > 0);
+      this.ctx.statusPanel?.updateFeed('Temperature', { status: 'ok', itemCount: points.length });
+    } catch (error) {
+      console.error('[Temperature] Failed to load temperature points:', error);
+      this.ctx.map?.setTemperaturePoints([]);
+      this.ctx.map?.setLayerReady('temperature', false);
+      this.ctx.statusPanel?.updateFeed('Temperature', { status: 'error' });
     }
   }
 

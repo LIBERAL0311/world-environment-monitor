@@ -96,6 +96,14 @@ export class App {
           panelSettings[key] = { ...config };
         }
       }
+      // Full environmental variant: keep heavily intelligence/military panels hidden by default
+      if (currentVariant === 'full') {
+        const hiddenEnvironmentalShellPanels = ['strategic-posture', 'cii', 'strategic-risk', 'intel', 'gdelt-intel', 'cascade', 'insights', 'politics', 'us', 'europe', 'middleeast', 'africa', 'latam', 'asia', 'gov', 'thinktanks', 'markets', 'economic', 'finance', 'tech', 'crypto', 'commodities', 'heatmap', 'polymarket', 'trade-policy', 'supply-chain', 'macro-signals', 'etf-flows', 'stablecoins', 'ucdp-events', 'displacement'];
+        hiddenEnvironmentalShellPanels.forEach((key) => {
+          if (!panelSettings[key]) return;
+          panelSettings[key] = { ...panelSettings[key], enabled: false };
+        });
+      }
       console.log('[App] Loaded panel settings from storage:', Object.entries(panelSettings).filter(([_, v]) => !v.enabled).map(([k]) => k));
 
       // One-time migration: reorder panels for existing users (v1.9 panel layout)
@@ -170,9 +178,14 @@ export class App {
     }
 
     let initialUrlState: ParsedMapUrlState | null = parseMapUrlState(window.location.search, mapLayers);
+    if (!window.location.search) {
+      const defaultSearch = '?layers=airQualitySites,temperature,powerPlants,cleanEnergyShare,natural,fires,weather,climate&timeRange=7d';
+      initialUrlState = parseMapUrlState(defaultSearch, mapLayers);
+      window.history.replaceState({}, '', `${window.location.pathname}${defaultSearch}`);
+    }
     if (initialUrlState.layers) {
       if (currentVariant === 'tech') {
-        const geoLayers: (keyof MapLayers)[] = ['conflicts', 'bases', 'hotspots', 'nuclear', 'irradiators', 'sanctions', 'military', 'protests', 'pipelines', 'waterways', 'ais', 'flights', 'spaceports', 'minerals'];
+        const geoLayers: (keyof MapLayers)[] = ['airQualitySites', 'temperature', 'conflicts', 'bases', 'hotspots', 'nuclear', 'irradiators', 'sanctions', 'military', 'protests', 'pipelines', 'waterways', 'ais', 'flights', 'spaceports', 'minerals'];
         const urlLayers = initialUrlState.layers;
         geoLayers.forEach(layer => {
           urlLayers[layer] = false;
