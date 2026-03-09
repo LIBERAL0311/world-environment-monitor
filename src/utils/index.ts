@@ -166,7 +166,7 @@ export function chunkArray<T>(items: T[], size: number): T[][] {
 export { proxyUrl, fetchWithProxy } from './proxy';
 export { exportToJSON, exportToCSV, ExportPanel } from './export';
 export { buildMapUrl, parseMapUrlState } from './urlState';
-export type { ParsedMapUrlState } from './urlState';
+export type { ParsedMapUrlState, AppMode, ViewMode } from './urlState';
 export { CircuitBreaker, createCircuitBreaker, getCircuitBreakerStatus, getCircuitBreakerCooldownInfo } from './circuit-breaker';
 export type { CircuitBreakerOptions } from './circuit-breaker';
 export * from './analysis-constants';

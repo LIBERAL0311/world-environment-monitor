@@ -25,7 +25,6 @@ export * from './aviation';
 export * from './military-flights';
 export * from './military-vessels';
 export * from './usni-fleet';
-export * from './pizzint';
 export * from './eonet';
 export { analysisWorker } from './analysis-worker';
 export { activityTracker } from './activity-tracker';
@@ -39,3 +38,5 @@ export { generateSummary, translateText } from './summarization';
 export * from './cached-theater-posture';
 export * from './trade';
 export * from './supply-chain';
+
+export * from './gdelt-tensions';

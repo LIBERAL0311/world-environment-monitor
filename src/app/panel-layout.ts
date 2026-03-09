@@ -14,6 +14,7 @@ import {
   GdeltIntelPanel,
   LiveNewsPanel,
   LiveWebcamsPanel,
+  EnvironmentalSummaryPanel,
   CIIPanel,
   CascadePanel,
   StrategicRiskPanel,
@@ -34,7 +35,6 @@ import {
   TradePolicyPanel,
   SupplyChainPanel,
 } from '@/components';
-import { SatelliteFiresPanel } from '@/components/SatelliteFiresPanel';
 import { PositiveNewsFeedPanel } from '@/components/PositiveNewsFeedPanel';
 import { CountersPanel } from '@/components/CountersPanel';
 import { ProgressChartsPanel } from '@/components/ProgressChartsPanel';
@@ -107,55 +107,13 @@ export class PanelLayoutManager implements AppModule {
     this.ctx.container.innerHTML = `
       <div class="header">
         <div class="header-left">
-          <div class="variant-switcher">${(() => {
-            const local = this.ctx.isDesktopApp || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-            const vHref = (v: string, prod: string) => local || SITE_VARIANT === v ? '#' : prod;
-            const vTarget = (v: string) => !local && SITE_VARIANT !== v ? 'target="_blank" rel="noopener"' : '';
-            return `
-            <a href="${vHref('full', 'https://worldmonitor.app')}"
-               class="variant-option ${SITE_VARIANT === 'full' ? 'active' : ''}"
-               data-variant="full"
-               ${vTarget('full')}
-               title="${t('header.world')}${SITE_VARIANT === 'full' ? ` ${t('common.currentVariant')}` : ''}">
-              <span class="variant-icon">🌍</span>
-              <span class="variant-label">${t('header.world')}</span>
-            </a>
-            <span class="variant-divider"></span>
-            <a href="${vHref('tech', 'https://tech.worldmonitor.app')}"
-               class="variant-option ${SITE_VARIANT === 'tech' ? 'active' : ''}"
-               data-variant="tech"
-               ${vTarget('tech')}
-               title="${t('header.tech')}${SITE_VARIANT === 'tech' ? ` ${t('common.currentVariant')}` : ''}">
-              <span class="variant-icon">💻</span>
-              <span class="variant-label">${t('header.tech')}</span>
-            </a>
-            <span class="variant-divider"></span>
-            <a href="${vHref('finance', 'https://finance.worldmonitor.app')}"
-               class="variant-option ${SITE_VARIANT === 'finance' ? 'active' : ''}"
-               data-variant="finance"
-               ${vTarget('finance')}
-               title="${t('header.finance')}${SITE_VARIANT === 'finance' ? ` ${t('common.currentVariant')}` : ''}">
-              <span class="variant-icon">📈</span>
-              <span class="variant-label">${t('header.finance')}</span>
-            </a>
-            ${SITE_VARIANT === 'happy' ? `<span class="variant-divider"></span>
-            <a href="${vHref('happy', 'https://happy.worldmonitor.app')}"
-               class="variant-option active"
-               data-variant="happy"
-               ${vTarget('happy')}
-               title="Good News ${t('common.currentVariant')}">
-              <span class="variant-icon">☀️</span>
-              <span class="variant-label">Good News</span>
-            </a>` : ''}`;
-          })()}</div>
-          <span class="logo">MONITOR</span><span class="version">v${__APP_VERSION__}</span>${BETA_MODE ? '<span class="beta-badge">BETA</span>' : ''}
-          <a href="https://x.com/eliehabib" target="_blank" rel="noopener" class="credit-link">
-            <svg class="x-logo" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-            <span class="credit-text">@eliehabib</span>
-          </a>
-          <a href="https://github.com/koala73/worldmonitor" target="_blank" rel="noopener" class="github-link" title="${t('header.viewOnGitHub')}">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          </a>
+          <div class="variant-switcher">
+            <span class="variant-option active" title="${t('app.title')}">
+              <span class="variant-icon">🌿</span>
+              <span class="variant-label">${t('app.title')}</span>
+            </span>
+          </div>
+          <span class="logo">${t('panels.map')}</span><span class="version">v${__APP_VERSION__}</span>${BETA_MODE ? '<span class="beta-badge">BETA</span>' : ''}
           <div class="status-indicator">
             <span class="status-dot"></span>
             <span>${t('header.live')}</span>
@@ -303,10 +261,12 @@ export class PanelLayoutManager implements AppModule {
       view: this.ctx.isMobile ? 'mena' : 'global',
       layers: this.ctx.mapLayers,
       timeRange: '7d',
+      viewMode: this.ctx.mapViewMode,
     });
 
     this.ctx.map.initEscalationGetters();
     this.ctx.currentTimeRange = this.ctx.map.getTimeRange();
+    this.ctx.map.setAppMode(this.ctx.appMode);
 
     const politicsPanel = new NewsPanel('politics', t('panels.politics'));
     this.attachRelatedAssetHandlers(politicsPanel);
@@ -329,13 +289,17 @@ export class PanelLayoutManager implements AppModule {
     const marketsPanel = new MarketPanel();
     this.ctx.panels['markets'] = marketsPanel;
 
-    const monitorPanel = new MonitorPanel(this.ctx.monitors);
-    this.ctx.panels['monitors'] = monitorPanel;
-    monitorPanel.onChanged((monitors) => {
-      this.ctx.monitors = monitors;
-      saveToStorage(STORAGE_KEYS.monitors, monitors);
-      this.callbacks.updateMonitorResults();
-    });
+    if (SITE_VARIANT === 'full') {
+      this.ctx.panels['monitors'] = new EnvironmentalSummaryPanel('monitors', 'health', t('components.environmentSummary.layerHealth'));
+    } else {
+      const monitorPanel = new MonitorPanel(this.ctx.monitors);
+      this.ctx.panels['monitors'] = monitorPanel;
+      monitorPanel.onChanged((monitors) => {
+        this.ctx.monitors = monitors;
+        saveToStorage(STORAGE_KEYS.monitors, monitors);
+        this.callbacks.updateMonitorResults();
+      });
+    }
 
     const commoditiesPanel = new CommoditiesPanel();
     this.ctx.panels['commodities'] = commoditiesPanel;
@@ -361,10 +325,14 @@ export class PanelLayoutManager implements AppModule {
     this.ctx.newsPanels['middleeast'] = middleeastPanel;
     this.ctx.panels['middleeast'] = middleeastPanel;
 
-    const layoffsPanel = new NewsPanel('layoffs', t('panels.layoffs'));
-    this.attachRelatedAssetHandlers(layoffsPanel);
-    this.ctx.newsPanels['layoffs'] = layoffsPanel;
-    this.ctx.panels['layoffs'] = layoffsPanel;
+    if (SITE_VARIANT === 'full') {
+      this.ctx.panels['layoffs'] = new EnvironmentalSummaryPanel('layoffs', 'coverage', t('components.environmentSummary.dataCoverage'));
+    } else {
+      const layoffsPanel = new NewsPanel('layoffs', t('panels.layoffs'));
+      this.attachRelatedAssetHandlers(layoffsPanel);
+      this.ctx.newsPanels['layoffs'] = layoffsPanel;
+      this.ctx.panels['layoffs'] = layoffsPanel;
+    }
 
     const aiPanel = new NewsPanel('ai', t('panels.ai'));
     this.attachRelatedAssetHandlers(aiPanel);
@@ -503,8 +471,7 @@ export class PanelLayoutManager implements AppModule {
       const cascadePanel = new CascadePanel();
       this.ctx.panels['cascade'] = cascadePanel;
 
-      const satelliteFiresPanel = new SatelliteFiresPanel();
-      this.ctx.panels['satellite-fires'] = satelliteFiresPanel;
+      this.ctx.panels['satellite-fires'] = new EnvironmentalSummaryPanel('satellite-fires', 'wildfire', t('panels.satelliteFires'));
 
       const strategicRiskPanel = new StrategicRiskPanel();
       strategicRiskPanel.setLocationClickHandler((lat, lon) => {
@@ -549,16 +516,25 @@ export class PanelLayoutManager implements AppModule {
     }
 
     if (SITE_VARIANT !== 'happy') {
-      const liveNewsPanel = new LiveNewsPanel();
-      this.ctx.panels['live-news'] = liveNewsPanel;
+      if (SITE_VARIANT === 'full') {
+        this.ctx.panels['live-news'] = new EnvironmentalSummaryPanel('live-news', 'overview');
+        this.ctx.panels['live-webcams'] = new EnvironmentalSummaryPanel('live-webcams', 'status');
+      } else {
+        const liveNewsPanel = new LiveNewsPanel();
+        this.ctx.panels['live-news'] = liveNewsPanel;
 
-      const liveWebcamsPanel = new LiveWebcamsPanel();
-      this.ctx.panels['live-webcams'] = liveWebcamsPanel;
+        const liveWebcamsPanel = new LiveWebcamsPanel();
+        this.ctx.panels['live-webcams'] = liveWebcamsPanel;
+      }
 
       this.ctx.panels['events'] = new TechEventsPanel('events');
 
-      const serviceStatusPanel = new ServiceStatusPanel();
-      this.ctx.panels['service-status'] = serviceStatusPanel;
+      if (SITE_VARIANT === 'full') {
+        this.ctx.panels['service-status'] = new EnvironmentalSummaryPanel('service-status', 'status', t('components.environmentSummary.sourceStatus'));
+      } else {
+        const serviceStatusPanel = new ServiceStatusPanel();
+        this.ctx.panels['service-status'] = serviceStatusPanel;
+      }
 
       const techReadinessPanel = new TechReadinessPanel();
       this.ctx.panels['tech-readiness'] = techReadinessPanel;
@@ -710,7 +686,7 @@ export class PanelLayoutManager implements AppModule {
   private applyInitialUrlState(): void {
     if (!this.ctx.initialUrlState || !this.ctx.map) return;
 
-    const { view, zoom, lat, lon, timeRange, layers } = this.ctx.initialUrlState;
+    const { view, zoom, lat, lon, timeRange, layers, viewMode, mode } = this.ctx.initialUrlState;
 
     if (view) {
       this.ctx.map.setView(view);
@@ -718,6 +694,16 @@ export class PanelLayoutManager implements AppModule {
 
     if (timeRange) {
       this.ctx.map.setTimeRange(timeRange);
+    }
+
+    if (viewMode) {
+      this.ctx.map.setViewMode(viewMode);
+      this.ctx.mapViewMode = viewMode;
+    }
+
+    if (mode) {
+      this.ctx.appMode = mode;
+      this.ctx.map.setAppMode(mode);
     }
 
     if (layers) {

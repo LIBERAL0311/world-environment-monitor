@@ -7,7 +7,6 @@ import {
   PlaybackControl,
   StatusPanel,
   MobileWarningModal,
-  PizzIntIndicator,
   CIIPanel,
   PredictionPanel,
 } from '@/components';
@@ -327,7 +326,17 @@ export class EventHandlerManager implements AppModule {
       history.replaceState(null, '', shareUrl);
     }, 250);
 
+    this.ctx.map.onAppModeChanged((mode) => {
+      this.ctx.appMode = mode;
+      saveToStorage('worldmonitor-app-mode', mode);
+      this.ctx.mapViewMode = this.ctx.map?.getViewMode() ?? this.ctx.mapViewMode;
+      saveToStorage('worldmonitor-map-view-mode', this.ctx.mapViewMode);
+      update();
+    });
+
     this.ctx.map.onStateChanged(() => {
+      this.ctx.mapViewMode = this.ctx.map?.getViewMode() ?? this.ctx.mapViewMode;
+      saveToStorage('worldmonitor-map-view-mode', this.ctx.mapViewMode);
       update();
       const regionSelect = document.getElementById('regionSelect') as HTMLSelectElement;
       if (regionSelect && this.ctx.map) {
@@ -352,6 +361,8 @@ export class EventHandlerManager implements AppModule {
       timeRange: state.timeRange,
       layers: state.layers,
       country: this.ctx.countryBriefPage?.isVisible() ? (this.ctx.countryBriefPage.getCode() ?? undefined) : undefined,
+      mode: this.ctx.map.getAppMode(),
+      viewMode: this.ctx.map.getViewMode(),
     });
   }
 
@@ -425,16 +436,6 @@ export class EventHandlerManager implements AppModule {
     const headerLeft = this.ctx.container.querySelector('.header-left');
     if (headerLeft) {
       headerLeft.appendChild(this.ctx.statusPanel.getElement());
-    }
-  }
-
-  setupPizzIntIndicator(): void {
-    if (SITE_VARIANT === 'tech' || SITE_VARIANT === 'finance' || SITE_VARIANT === 'happy') return;
-
-    this.ctx.pizzintIndicator = new PizzIntIndicator();
-    const headerLeft = this.ctx.container.querySelector('.header-left');
-    if (headerLeft) {
-      headerLeft.appendChild(this.ctx.pizzintIndicator.getElement());
     }
   }
 

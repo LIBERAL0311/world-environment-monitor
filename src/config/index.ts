@@ -115,3 +115,8 @@ export {
 
 // Gulf FDI investment database
 export { GULF_INVESTMENTS } from './gulf-fdi';
+
+export { AIR_QUALITY_SITES } from './air-quality-sites';
+
+export { POWER_PLANTS } from './power-plants';
+export { CLEAN_ENERGY_SHARE } from './clean-energy-share';

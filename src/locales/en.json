@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "World Monitor",
-    "description": "Global Situation with AI Insights"
+    "title": "Global Environmental Monitor",
+    "description": "Global Environmental Monitoring for Student Competition"
   },
   "countryBrief": {
     "identifying": "Identifying country...",
@@ -141,19 +141,19 @@
     "panelCatTradePolicy": "Trade Policy"
   },
   "panels": {
-    "liveNews": "Live News",
+    "liveNews": "Environmental Overview",
     "markets": "Markets",
-    "map": "Global Situation",
+    "map": "Global Environmental Status",
     "techMap": "Global Tech",
     "techHubs": "Hot Tech Hubs",
     "status": "System Status",
-    "insights": "AI Insights",
-    "strategicPosture": "AI Strategic Posture",
-    "cii": "Country Instability",
-    "strategicRisk": "Strategic Risk Overview",
-    "intel": "Intel Feed",
-    "gdeltIntel": "Live Intelligence",
-    "cascade": "Infrastructure Cascade",
+    "insights": "Risk Insights",
+    "strategicPosture": "Environmental Alerts",
+    "cii": "Environmental Stability",
+    "strategicRisk": "Infrastructure Risk",
+    "intel": "Monitoring Feed",
+    "gdeltIntel": "Environmental Alerts Stream",
+    "cascade": "Infrastructure Risk",
     "politics": "World News",
     "us": "United States",
     "europe": "Europe",
@@ -175,16 +175,16 @@
     "heatmap": "Sector Heatmap",
     "ai": "AI/ML",
     "layoffs": "Layoffs Tracker",
-    "monitors": "My Monitors",
-    "satelliteFires": "Fires",
+    "monitors": "Monitoring Status",
+    "satelliteFires": "Wildfire Activity",
     "macroSignals": "Market Radar",
     "etfFlows": "BTC ETF Tracker",
     "stablecoins": "Stablecoins",
     "ucdpEvents": "UCDP Conflict Events",
     "giving": "Global Giving",
     "displacement": "UNHCR Displacement",
-    "climate": "Climate Anomalies",
-    "populationExposure": "Population Exposure",
+    "climate": "Environmental Alerts",
+    "populationExposure": "Source Status",
     "startups": "Startups & VC",
     "vcblogs": "VC Insights & Essays",
     "regionalStartups": "Global Startup News",
@@ -205,7 +205,8 @@
     "techReadiness": "Tech Readiness Index",
     "gccInvestments": "GCC Investments",
     "geoHubs": "Geopolitical Hubs",
-    "liveWebcams": "Live Webcams"
+    "liveWebcams": "Monitoring Status",
+    "emissionsSources": "Emissions & Sources"
   },
   "modals": {
     "search": {
@@ -322,7 +323,7 @@
         "some": "Some features need API keys"
       },
       "openSettings": "Open Settings",
-      "skipSetup": "Skip the setup \u2014 a single World Monitor license unlocks everything. Join the waitlist for early access.",
+      "skipSetup": "Skip the setup — a single World Monitor license unlocks everything. Join the waitlist for early access.",
       "summary": {
         "desktop": "Desktop mode",
         "web": "Web mode (read-only, server-managed credentials)",
@@ -747,9 +748,14 @@
       "base": "Base",
       "nuclear": "Nuclear"
     },
+    "environmentDemo": {
+      "fireFeedUnavailable": "Temporarily unavailable in current demo environment",
+      "fireFeedUnavailableNormal": "Wildfire feed temporarily unavailable in current environment",
+      "sampleDataLoaded": "Sample data loaded for presentation"
+    },
     "community": {
-      "joinDiscussion": "Join the Discussion",
-      "openDiscussion": "Open Discussion",
+      "joinDiscussion": "Demo Information",
+      "openDiscussion": "View Demo Notes",
       "dontShowAgain": "Don't show again"
     },
     "threatLabels": {
@@ -830,6 +836,67 @@
         "commodityHubs": "Commodity Hubs",
         "gulfInvestments": "GCC Investments",
         "tradeRoutes": "Trade Routes"
+      },
+      "environment": {
+        "comingSoon": "Coming Soon",
+        "airQualityPm25Label": "PM2.5 Value",
+        "groups": {
+          "realtime": "Real-time Environment",
+          "emissions": "Emissions & Sources",
+          "energy": "Energy & Transition",
+          "governance": "Governance & Response"
+        },
+        "layers": {
+          "airQualitySites": "Air Quality",
+          "naturalEvents": "Natural Events",
+          "wildfires": "Wildfires",
+          "weatherAlerts": "Weather Alerts",
+          "climateAnomalies": "Climate Anomalies",
+          "temperature": "Temperature",
+          "powerPlants": "Power Plants",
+          "cleanEnergyShare": "Clean Energy Share"
+        },
+        "popup": {
+          "cityName": "City Name",
+          "pm25Value": "PM2.5 Value",
+          "unit": "Unit",
+          "timestamp": "Timestamp",
+          "source": "Source",
+          "temperature": "Temperature",
+          "pm10Value": "PM10 Value",
+          "no2Value": "NO₂ Value",
+          "o3Value": "O₃ Value",
+          "so2Value": "SO₂ Value",
+          "coValue": "CO Value",
+          "notAvailable": "N/A",
+          "powerPlantName": "Power Plant",
+          "fuelType": "Fuel Type",
+          "capacityMw": "Capacity (MW)",
+          "country": "Country",
+          "cleanSharePct": "Clean Energy Share",
+          "year": "Year"
+        },
+        "help": {
+          "timeRangeTitle": "Time Range",
+          "timeRangeDesc": "Filters natural, weather, and climate data by recency.",
+          "airQualityTitle": "Air Quality",
+          "airQualityDesc": "Real air-quality observations via Open-Meteo with mock fallback for demo stability.",
+          "naturalEventsTitle": "Natural Events",
+          "naturalEventsDesc": "Reused merged natural-disaster feeds (EONET + GDACS).",
+          "wildfiresTitle": "Wildfires",
+          "wildfiresDesc": "Reused wildfire hotspots from the existing FIRMS path.",
+          "weatherAlertsTitle": "Weather Alerts",
+          "weatherAlertsDesc": "Reused weather alerts with severity markers.",
+          "climateAnomaliesTitle": "Climate Anomalies",
+          "climateAnomaliesDesc": "Reused climate anomaly heatmap layer.",
+          "temperatureTitle": "Temperature (2m)",
+          "temperatureDesc": "Real 2m temperature from Open-Meteo sampled at global cities.",
+          "powerPlantsTitle": "Power Plants",
+          "powerPlantsDesc": "Major power-plant emission sources from a sampled WRI GPPD dataset.",
+          "cleanEnergyShareTitle": "Clean Energy Share",
+          "cleanEnergyShareDesc": "Country-level clean electricity share for transition benchmarking."
+        },
+        "temperatureLabel": "Temperature"
       },
       "tooltip": {
         "earthquake": "Earthquake",
@@ -1380,6 +1447,37 @@
       "invalidHandle": "Enter a valid YouTube handle (e.g. @ChannelName)",
       "channelNotFound": "YouTube channel not found",
       "verifying": "Verifying…"
+    },
+    "environmentSummary": {
+      "loading": "Preparing environmental overview...",
+      "failedToLoad": "Environmental summary is temporarily unavailable",
+      "notAvailable": "N/A",
+      "airQualitySummary": "Air Quality Summary",
+      "temperatureSummary": "Temperature Summary",
+      "environmentalAlerts": "Environmental Alerts",
+      "wildfireActivity": "Wildfire Activity",
+      "weatherAlerts": "Weather Alerts",
+      "climateAnomalies": "Climate Anomalies",
+      "sourceStatus": "Source Status",
+      "sites": "Sites",
+      "points": "Points",
+      "hotspots": "Hotspots",
+      "wildfireFriendlyNote": "Demo mode: wildfire feed status is shown cleanly for presentation.",
+      "activeSources": "Active Sources",
+      "totalSources": "Total Sources",
+      "errorSources": "Error Sources",
+      "dataCoverage": "Data Coverage",
+      "layerHealth": "Layer Health",
+      "environmentReady": "Monitoring ready",
+      "powerPlants": "Power Plants",
+      "cleanEnergyShare": "Clean Energy Share",
+      "monitoringReady": "Monitoring ready",
+      "limitedCoverage": "Limited data coverage",
+      "sourceTemporarilyUnavailable": "Temporarily unavailable in current demo environment",
+      "demoModeActive": "Demo mode active",
+      "noCurrentAlertSignal": "No current alert signal",
+      "sourceCoverageValue": "{{active}} of {{total}} sources online",
+      "coveragePercentLabel": "{{percent}}% coverage"
     }
   },
   "popups": {
@@ -1969,7 +2067,7 @@
     "noDataAvailable": "No data available",
     "updated": "Updated just now",
     "ago": "{{time}} ago",
-    "retrying": "Retrying…",
+    "retrying": "Retrying...",
     "failedToLoad": "Failed to load data",
     "noDataShort": "No data",
     "upstreamUnavailable": "Upstream API unavailable — will retry automatically",
@@ -2015,11 +2113,10 @@
     "new": "NEW",
     "live": "LIVE",
     "cached": "CACHED",
-    "unavailable": "UNAVAILABLE",
+    "unavailable": "Temporarily unavailable in current demo environment",
     "close": "Close",
     "currentVariant": "(current)",
     "retry": "Retry",
-    "retrying": "Retrying...",
     "refresh": "Refresh"
   }
 }

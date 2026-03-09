@@ -33,6 +33,10 @@ import type {
   MapDatacenterCluster,
   CyberThreat,
   CableHealthRecord,
+  AirQualitySite,
+  TemperaturePoint,
+  PowerPlant,
+  CleanEnergySharePoint,
 } from '@/types';
 import type { AirportDelayAlert } from '@/services/aviation';
 import type { DisplacementFlow } from '@/services/displacement';
@@ -42,7 +46,7 @@ import { ArcLayer } from '@deck.gl/layers';
 import { HeatmapLayer } from '@deck.gl/aggregation-layers';
 import type { WeatherAlert } from '@/services/weather';
 import { escapeHtml } from '@/utils/sanitize';
-import { t } from '@/services/i18n';
+import { t, changeLanguage, getCurrentLanguage } from '@/services/i18n';
 import { debounce, rafSchedule, getCurrentTheme } from '@/utils/index';
 import {
   INTEL_HOTSPOTS,
@@ -70,6 +74,9 @@ import {
   CENTRAL_BANKS,
   COMMODITY_HUBS,
   GULF_INVESTMENTS,
+  AIR_QUALITY_SITES,
+  POWER_PLANTS,
+  CLEAN_ENERGY_SHARE,
 } from '@/config';
 import type { GulfInvestment } from '@/types';
 import { resolveTradeRouteSegments, TRADE_ROUTES as TRADE_ROUTES_LIST, type TradeRouteSegment } from '@/config/trade-routes';
@@ -94,6 +101,7 @@ import type { FeatureCollection, Geometry } from 'geojson';
 export type TimeRange = '1h' | '6h' | '24h' | '48h' | '7d' | 'all';
 export type DeckMapView = 'global' | 'america' | 'mena' | 'eu' | 'asia' | 'latam' | 'africa' | 'oceania';
 type MapInteractionMode = 'flat' | '3d';
+export type ViewMode = '2d' | '3d';
 
 export interface CountryClickPayload {
   lat: number;
@@ -108,6 +116,7 @@ interface DeckMapState {
   view: DeckMapView;
   layers: MapLayers;
   timeRange: TimeRange;
+  viewMode: ViewMode;
 }
 
 interface HotspotWithBreaking extends Hotspot {
@@ -280,6 +289,10 @@ export class DeckGLMap {
   private ucdpEvents: UcdpGeoEvent[] = [];
   private displacementFlows: DisplacementFlow[] = [];
   private climateAnomalies: ClimateAnomaly[] = [];
+  private airQualitySites: AirQualitySite[] = AIR_QUALITY_SITES;
+  private temperaturePoints: TemperaturePoint[] = [];
+  private powerPlants: PowerPlant[] = POWER_PLANTS;
+  private cleanEnergyShare: CleanEnergySharePoint[] = CLEAN_ENERGY_SHARE;
   private tradeRouteSegments: TradeRouteSegment[] = resolveTradeRouteSegments();
   private positiveEvents: PositiveGeoEvent[] = [];
   private kindnessPoints: KindnessPoint[] = [];
@@ -303,6 +316,8 @@ export class DeckGLMap {
   private onCountryClick?: (country: CountryClickPayload) => void;
   private onLayerChange?: (layer: keyof MapLayers, enabled: boolean, source: 'user' | 'programmatic') => void;
   private onStateChange?: (state: DeckMapState) => void;
+  private appMode: 'normal' | 'demo' = 'normal';
+  private onAppModeChange?: (mode: 'normal' | 'demo') => void;
 
   // Highlighted assets
   private highlightedAssets: Record<AssetType, Set<string>> = {
@@ -345,6 +360,9 @@ export class DeckGLMap {
   constructor(container: HTMLElement, initialState: DeckMapState) {
     this.container = container;
     this.state = initialState;
+    if (!this.state.viewMode) {
+      this.state.viewMode = MAP_INTERACTION_MODE === 'flat' ? '2d' : '3d';
+    }
     this.hotspots = [...INTEL_HOTSPOTS];
 
     this.debouncedRebuildLayers = debounce(() => {
@@ -419,15 +437,9 @@ export class DeckGLMap {
       renderWorldCopies: false,
       attributionControl: false,
       interactive: true,
-      ...(MAP_INTERACTION_MODE === 'flat'
-        ? {
-          maxPitch: 0,
-          pitchWithRotate: false,
-          dragRotate: false,
-          touchPitch: false,
-        }
-        : {}),
     });
+
+    this.applyViewMode(this.state.viewMode, false);
 
     const canvas = this.maplibreMap.getCanvas();
     canvas.addEventListener('webglcontextlost', (e) => {
@@ -440,6 +452,32 @@ export class DeckGLMap {
       console.info('[DeckGLMap] WebGL context restored');
       this.maplibreMap?.triggerRepaint();
     });
+  }
+
+
+  private applyViewMode(mode: ViewMode, triggerStateChange: boolean): void {
+    if (!this.maplibreMap) return;
+
+    const is2d = mode === '2d';
+    this.maplibreMap.setProjection({ type: is2d ? 'mercator' : 'globe' });
+
+    if (is2d) {
+      this.maplibreMap.setMaxPitch(0);
+      this.maplibreMap.dragRotate.disable();
+      this.maplibreMap.touchZoomRotate.disableRotation();
+      this.maplibreMap.setPitch(0);
+      this.maplibreMap.setBearing(0);
+    } else {
+      this.maplibreMap.setMaxPitch(70);
+      this.maplibreMap.dragRotate.enable();
+      this.maplibreMap.touchZoomRotate.enableRotation();
+    }
+
+    this.state.viewMode = mode;
+    this.updateViewModeButtons();
+    if (triggerStateChange) {
+      this.onStateChange?.(this.state);
+    }
   }
 
   private initDeck(): void {
@@ -1028,6 +1066,19 @@ export class DeckGLMap {
       layers.push(this.createWeatherLayer(filteredWeatherAlerts));
     }
 
+    // Temperature layer (Open-Meteo 2m)
+    if (mapLayers.temperature && this.temperaturePoints.length > 0) {
+      layers.push(this.createTemperatureLayer());
+    }
+
+    if (mapLayers.powerPlants && this.powerPlants.length > 0) {
+      layers.push(this.createPowerPlantsLayer());
+    }
+
+    if (mapLayers.cleanEnergyShare && this.cleanEnergyShare.length > 0) {
+      layers.push(this.createCleanEnergyShareLayer());
+    }
+
     // Internet outages layer + ghost for easier picking
     if (mapLayers.outages && filteredOutages.length > 0) {
       layers.push(this.createOutagesLayer(filteredOutages));
@@ -1142,6 +1193,11 @@ export class DeckGLMap {
     // Climate anomalies heatmap layer
     if (mapLayers.climate && this.climateAnomalies.length > 0) {
       layers.push(this.createClimateHeatmapLayer());
+    }
+
+    // Air quality mock sites layer
+    if (mapLayers.airQualitySites && this.airQualitySites.length > 0) {
+      layers.push(this.createAirQualitySitesLayer());
     }
 
     // Trade routes layer
@@ -2667,6 +2723,14 @@ export class DeckGLMap {
       }
       case 'repair-ships-layer':
         return { html: `<div class="deckgl-tooltip"><strong>${text(obj.name || t('components.deckgl.tooltip.repairShip'))}</strong><br/>${text(obj.status)}</div>` };
+      case 'air-quality-sites-layer':
+        return { html: `<div class=\"deckgl-tooltip\"><strong>${text(getCurrentLanguage() === 'zh' ? (obj.cityZh || obj.city) : obj.city)}</strong><br/>${t('components.deckgl.environment.airQualityPm25Label')}: ${text(obj.pm25)} ${text(obj.unit)}</div>` };
+      case 'temperature-layer':
+        return { html: `<div class=\"deckgl-tooltip\"><strong>${text(getCurrentLanguage() === 'zh' ? (obj.nameZh || obj.name) : obj.name)}</strong><br/>${t('components.deckgl.environment.temperatureLabel')}: ${text(obj.temperature)} ${text(obj.unit)}</div>` };
+      case 'power-plants-layer':
+        return { html: `<div class=\"deckgl-tooltip\"><strong>${text(obj.name)}</strong><br/>${t('components.deckgl.environment.popup.fuelType')}: ${text(obj.primaryFuel)}<br/>${t('components.deckgl.environment.popup.capacityMw')}: ${text(obj.capacityMw)}</div>` };
+      case 'clean-energy-share-layer':
+        return { html: `<div class=\"deckgl-tooltip\"><strong>${text(getCurrentLanguage() === 'zh' ? (obj.countryZh || obj.country) : obj.country)}</strong><br/>${t('components.deckgl.environment.popup.cleanSharePct')}: ${text(obj.cleanSharePct)}%</div>` };
       case 'weather-layer': {
         const areaDesc = typeof obj.areaDesc === 'string' ? obj.areaDesc : '';
         const area = areaDesc ? `<br/><small>${text(areaDesc.slice(0, 50))}${areaDesc.length > 50 ? '...' : ''}</small>` : '';
@@ -2886,6 +2950,10 @@ export class DeckGLMap {
       'ais-disruptions-layer': 'ais',
       'cable-advisories-layer': 'cable-advisory',
       'repair-ships-layer': 'repair-ship',
+      'air-quality-sites-layer': 'airQuality',
+      'temperature-layer': 'temperature',
+      'power-plants-layer': 'powerPlant',
+      'clean-energy-share-layer': 'cleanEnergyShare',
     };
 
     const popupType = layerToPopupType[layerId];
@@ -3043,48 +3111,74 @@ export class DeckGLMap {
           { key: 'speciesRecovery', label: 'Species Recovery', icon: '&#128062;' },
           { key: 'renewableInstallations', label: 'Clean Energy', icon: '&#9889;' },
         ]
-      : [
-        { key: 'hotspots', label: t('components.deckgl.layers.intelHotspots'), icon: '&#127919;' },
-        { key: 'conflicts', label: t('components.deckgl.layers.conflictZones'), icon: '&#9876;' },
-        { key: 'bases', label: t('components.deckgl.layers.militaryBases'), icon: '&#127963;' },
-        { key: 'nuclear', label: t('components.deckgl.layers.nuclearSites'), icon: '&#9762;' },
-        { key: 'irradiators', label: t('components.deckgl.layers.gammaIrradiators'), icon: '&#9888;' },
-        { key: 'spaceports', label: t('components.deckgl.layers.spaceports'), icon: '&#128640;' },
-        { key: 'cables', label: t('components.deckgl.layers.underseaCables'), icon: '&#128268;' },
-        { key: 'pipelines', label: t('components.deckgl.layers.pipelines'), icon: '&#128738;' },
-        { key: 'datacenters', label: t('components.deckgl.layers.aiDataCenters'), icon: '&#128421;' },
-        { key: 'military', label: t('components.deckgl.layers.militaryActivity'), icon: '&#9992;' },
-        { key: 'ais', label: t('components.deckgl.layers.shipTraffic'), icon: '&#128674;' },
-        { key: 'tradeRoutes', label: t('components.deckgl.layers.tradeRoutes'), icon: '&#9875;' },
-        { key: 'flights', label: t('components.deckgl.layers.flightDelays'), icon: '&#9992;' },
-        { key: 'protests', label: t('components.deckgl.layers.protests'), icon: '&#128226;' },
-        { key: 'ucdpEvents', label: t('components.deckgl.layers.ucdpEvents'), icon: '&#9876;' },
-        { key: 'displacement', label: t('components.deckgl.layers.displacementFlows'), icon: '&#128101;' },
-        { key: 'climate', label: t('components.deckgl.layers.climateAnomalies'), icon: '&#127787;' },
-        { key: 'weather', label: t('components.deckgl.layers.weatherAlerts'), icon: '&#9928;' },
-        { key: 'outages', label: t('components.deckgl.layers.internetOutages'), icon: '&#128225;' },
-        { key: 'cyberThreats', label: t('components.deckgl.layers.cyberThreats'), icon: '&#128737;' },
-        { key: 'natural', label: t('components.deckgl.layers.naturalEvents'), icon: '&#127755;' },
-        { key: 'fires', label: t('components.deckgl.layers.fires'), icon: '&#128293;' },
-        { key: 'waterways', label: t('components.deckgl.layers.strategicWaterways'), icon: '&#9875;' },
-        { key: 'economic', label: t('components.deckgl.layers.economicCenters'), icon: '&#128176;' },
-        { key: 'minerals', label: t('components.deckgl.layers.criticalMinerals'), icon: '&#128142;' },
-      ];
+      : [];
+
+    const renderLayerToggle = ({ key, label, icon }: { key: string; label: string; icon: string }): string => `
+      <label class="layer-toggle" data-layer="${key}">
+        <input type="checkbox" ${this.state.layers[key as keyof MapLayers] ? 'checked' : ''}>
+        <span class="toggle-icon">${icon}</span>
+        <span class="toggle-label">${label}</span>
+      </label>
+    `;
+
+    const environmentalGroups = [
+      {
+        title: t('components.deckgl.environment.groups.realtime'),
+        layers: [
+          { key: 'airQualitySites', label: t('components.deckgl.environment.layers.airQualitySites'), icon: '&#127777;' },
+          { key: 'temperature', label: t('components.deckgl.environment.layers.temperature'), icon: '&#127777;' },
+          { key: 'natural', label: t('components.deckgl.environment.layers.naturalEvents'), icon: '&#127755;' },
+          { key: 'fires', label: t('components.deckgl.environment.layers.wildfires'), icon: '&#128293;' },
+          { key: 'weather', label: t('components.deckgl.environment.layers.weatherAlerts'), icon: '&#9928;' },
+          { key: 'climate', label: t('components.deckgl.environment.layers.climateAnomalies'), icon: '&#127787;' },
+        ],
+      },
+      {
+        title: t('components.deckgl.environment.groups.emissions'),
+        layers: [
+          { key: 'powerPlants', label: t('components.deckgl.environment.layers.powerPlants'), icon: '&#127981;' },
+        ],
+      },
+      {
+        title: t('components.deckgl.environment.groups.energy'),
+        layers: [
+          { key: 'cleanEnergyShare', label: t('components.deckgl.environment.layers.cleanEnergyShare'), icon: '&#9889;' },
+        ],
+      },
+      { title: t('components.deckgl.environment.groups.governance'), layers: [] },
+    ];
+
+    const renderGroup = (group: { title: string; layers: Array<{ key: string; label: string; icon: string }> }): string => `
+      <div class="env-layer-group" style="margin: 0.3rem 0 0.55rem;">
+        <div class="env-layer-group-title" style="font-size: 0.78rem; font-weight: 700; opacity: 0.8; margin: 0.35rem 0; text-transform: none;">${group.title}</div>
+        ${group.layers.length > 0
+          ? group.layers.map(renderLayerToggle).join('')
+          : `<div class="env-layer-group-placeholder" style="font-size: 0.74rem; opacity: 0.6; padding: 0.05rem 0.2rem 0.35rem 0.2rem;">${t('components.deckgl.environment.comingSoon')}</div>`}
+      </div>
+    `;
+
+    const listHtml = SITE_VARIANT === 'full'
+      ? environmentalGroups.map(renderGroup).join('')
+      : layerConfig.map(renderLayerToggle).join('');
+
+    const switchBtnBase = 'font-size:0.68rem;padding:2px 6px;border:1px solid rgba(255,255,255,0.2);border-radius:6px;background:rgba(10,15,25,0.4);line-height:1.1;';
 
     toggles.innerHTML = `
       <div class="toggle-header">
         <span>${t('components.deckgl.layersTitle')}</span>
+        <div class="lang-switch" style="display:inline-grid;grid-template-columns:repeat(3,max-content);gap:4px;margin-left:auto;margin-right:6px;align-items:center;">
+          <button class="mode-btn" data-mode="normal" title="Normal / 常规" style="${switchBtnBase}opacity:${this.appMode==='normal' ? '1' : '0.65'};">Normal / 常规</button>
+          <button class="mode-btn" data-mode="demo" title="Demo / 参赛" style="${switchBtnBase}opacity:${this.appMode==='demo' ? '1' : '0.65'};">Demo / 参赛</button>
+          <button class="viewmode-btn" data-viewmode="2d" title="2D View / 二维" style="${switchBtnBase}opacity:${this.state.viewMode==='2d' ? '1' : '0.65'};">2D</button>
+          <button class="viewmode-btn" data-viewmode="3d" title="3D Globe / 三维地球" style="${switchBtnBase}opacity:${this.state.viewMode==='3d' ? '1' : '0.65'};">3D</button>
+          <button class="lang-btn" data-lang="en" title="English" style="${switchBtnBase}opacity:${getCurrentLanguage()==='en' ? '1' : '0.65'};">EN</button>
+          <button class="lang-btn" data-lang="zh" title="中文" style="${switchBtnBase}opacity:${getCurrentLanguage()==='zh' ? '1' : '0.65'};">中文</button>
+        </div>
         <button class="layer-help-btn" title="${t('components.deckgl.layerGuide')}">?</button>
         <button class="toggle-collapse">&#9660;</button>
       </div>
-      <div class="toggle-list" style="max-height: 32vh; overflow-y: auto; scrollbar-width: thin;">
-        ${layerConfig.map(({ key, label, icon }) => `
-          <label class="layer-toggle" data-layer="${key}">
-            <input type="checkbox" ${this.state.layers[key as keyof MapLayers] ? 'checked' : ''}>
-            <span class="toggle-icon">${icon}</span>
-            <span class="toggle-label">${label}</span>
-          </label>
-        `).join('')}
+      <div class="toggle-list" style="max-height: 36vh; overflow-y: auto; scrollbar-width: thin;">
+        ${listHtml}
       </div>
     `;
 
@@ -3099,6 +3193,30 @@ export class DeckGLMap {
           this.render();
           this.onLayerChange?.(layer, (input as HTMLInputElement).checked, 'user');
         }
+      });
+    });
+
+    toggles.querySelectorAll('.viewmode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = (btn as HTMLElement).getAttribute('data-viewmode') as ViewMode | null;
+        if (!mode) return;
+        this.setViewMode(mode);
+      });
+    });
+
+    toggles.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = (btn as HTMLElement).getAttribute('data-mode') as 'normal' | 'demo' | null;
+        if (!mode) return;
+        this.setAppMode(mode);
+      });
+    });
+
+    toggles.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const lang = (btn as HTMLElement).getAttribute('data-lang');
+        if (!lang) return;
+        void changeLanguage(lang);
       });
     });
 
@@ -3124,6 +3242,7 @@ export class DeckGLMap {
       if (collapseBtn) collapseBtn.innerHTML = toggleList?.classList.contains('collapsed') ? '&#9654;' : '&#9660;';
     });
   }
+
 
   /** Show layer help popup explaining each layer */
   private showLayerHelp(): void {
@@ -3208,47 +3327,22 @@ export class DeckGLMap {
       ${helpHeader}
       <div class="layer-help-content">
         ${helpSection('timeFilter', [
-          helpItem(staticLabel('timeRecent'), 'timeRecent'),
-          helpItem(staticLabel('timeExtended'), 'timeExtended'),
-        ], 'timeAffects')}
-        ${helpSection('geopolitical', [
-          helpItem(label('conflictZones'), 'geoConflicts'),
-          helpItem(label('intelHotspots'), 'geoHotspots'),
-          helpItem(staticLabel('sanctions'), 'geoSanctions'),
-          helpItem(label('protests'), 'geoProtests'),
-          helpItem(label('ucdpEvents'), 'geoUcdpEvents'),
-          helpItem(label('displacementFlows'), 'geoDisplacement'),
-        ])}
-        ${helpSection('militaryStrategic', [
-          helpItem(label('militaryBases'), 'militaryBases'),
-          helpItem(label('nuclearSites'), 'militaryNuclear'),
-          helpItem(label('gammaIrradiators'), 'militaryIrradiators'),
-          helpItem(label('militaryActivity'), 'militaryActivity'),
-          helpItem(label('spaceports'), 'militarySpaceports'),
-        ])}
-        ${helpSection('infrastructure', [
-          helpItem(label('underseaCables'), 'infraCablesFull'),
-          helpItem(label('pipelines'), 'infraPipelinesFull'),
-          helpItem(label('internetOutages'), 'infraOutages'),
-          helpItem(label('aiDataCenters'), 'infraDatacentersFull'),
-          helpItem(label('cyberThreats'), 'infraCyberThreats'),
-        ])}
-        ${helpSection('transport', [
-          helpItem(label('shipTraffic'), 'transportShipping'),
-          helpItem(label('tradeRoutes'), 'tradeRoutes'),
-          helpItem(label('flightDelays'), 'transportDelays'),
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.help.timeRangeTitle')}</span> ${t('components.deckgl.environment.help.timeRangeDesc')}</div>`,
         ])}
         ${helpSection('naturalEconomic', [
-          helpItem(label('naturalEvents'), 'naturalEventsFull'),
-          helpItem(label('fires'), 'firesFull'),
-          helpItem(label('weatherAlerts'), 'weatherAlerts'),
-          helpItem(label('climateAnomalies'), 'climateAnomalies'),
-          helpItem(label('economicCenters'), 'economicCenters'),
-          helpItem(label('criticalMinerals'), 'mineralsFull'),
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.help.airQualityTitle')}</span> ${t('components.deckgl.environment.help.airQualityDesc')}</div>`,
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.help.temperatureTitle')}</span> ${t('components.deckgl.environment.help.temperatureDesc')}</div>`,
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.help.powerPlantsTitle')}</span> ${t('components.deckgl.environment.help.powerPlantsDesc')}</div>`,
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.help.cleanEnergyShareTitle')}</span> ${t('components.deckgl.environment.help.cleanEnergyShareDesc')}</div>`,
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.help.naturalEventsTitle')}</span> ${t('components.deckgl.environment.help.naturalEventsDesc')}</div>`,
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.help.wildfiresTitle')}</span> ${t('components.deckgl.environment.help.wildfiresDesc')}</div>`,
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.help.weatherAlertsTitle')}</span> ${t('components.deckgl.environment.help.weatherAlertsDesc')}</div>`,
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.help.climateAnomaliesTitle')}</span> ${t('components.deckgl.environment.help.climateAnomaliesDesc')}</div>`,
         ])}
-        ${helpSection('labels', [
-          helpItem(staticLabel('countries'), 'countriesOverlay'),
-          helpItem(label('strategicWaterways'), 'waterwaysLabels'),
+        ${helpSection('infrastructure', [
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.groups.emissions')}</span> ${t('components.deckgl.environment.help.powerPlantsDesc')}</div>`,
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.groups.energy')}</span> ${t('components.deckgl.environment.help.cleanEnergyShareDesc')}</div>`,
+          `<div class=\"layer-help-item\"><span>${t('components.deckgl.environment.groups.governance')}</span> ${t('components.deckgl.environment.comingSoon')}</div>`,
         ])}
       </div>
     `;
@@ -3446,6 +3540,40 @@ export class DeckGLMap {
     });
   }
 
+
+  public setViewMode(mode: ViewMode): void {
+    this.applyViewMode(mode, true);
+  }
+
+  public getViewMode(): ViewMode {
+    return this.state.viewMode;
+  }
+
+  private updateViewModeButtons(): void {
+    this.container.querySelectorAll('.viewmode-btn').forEach((btn) => {
+      const mode = (btn as HTMLElement).getAttribute('data-viewmode');
+      (btn as HTMLElement).style.opacity = mode === this.state.viewMode ? '1' : '0.65';
+    });
+  }
+
+  public setAppMode(mode: 'normal' | 'demo'): void {
+    this.appMode = mode;
+    this.container.querySelectorAll('.mode-btn').forEach((btn) => {
+      const btnMode = (btn as HTMLElement).getAttribute('data-mode');
+      (btn as HTMLElement).style.opacity = btnMode === mode ? '1' : '0.65';
+    });
+    this.onAppModeChange?.(mode);
+    this.onStateChange?.(this.state);
+  }
+
+  public setOnAppModeChange(callback: (mode: 'normal' | 'demo') => void): void {
+    this.onAppModeChange = callback;
+  }
+
+  public getAppMode(): 'normal' | 'demo' {
+    return this.appMode;
+  }
+
   public getState(): DeckMapState {
     return { ...this.state };
   }
@@ -3502,6 +3630,98 @@ export class DeckGLMap {
       widthMinPixels: 1,
       widthMaxPixels: 8,
       pickable: false,
+    });
+  }
+
+  private createTemperatureLayer(): ScatterplotLayer<TemperaturePoint> {
+    const getColor = (temp: number): [number, number, number, number] => {
+      if (temp <= 0) return [59, 130, 246, 220];
+      if (temp <= 10) return [56, 189, 248, 220];
+      if (temp <= 20) return [74, 222, 128, 220];
+      if (temp <= 30) return [250, 204, 21, 220];
+      return [249, 115, 22, 220];
+    };
+
+    return new ScatterplotLayer<TemperaturePoint>({
+      id: 'temperature-layer',
+      data: this.temperaturePoints,
+      getPosition: (d) => [d.lon, d.lat],
+      getRadius: 26000,
+      getFillColor: (d) => getColor(d.temperature),
+      radiusMinPixels: 5,
+      radiusMaxPixels: 12,
+      stroked: true,
+      getLineColor: [255, 255, 255, 200],
+      lineWidthMinPixels: 1,
+      pickable: true,
+    });
+  }
+
+
+
+  private createCleanEnergyShareLayer(): ScatterplotLayer<CleanEnergySharePoint> {
+    const colorForShare = (share: number): [number, number, number, number] => {
+      if (share >= 80) return [46, 204, 113, 220];
+      if (share >= 50) return [102, 187, 106, 220];
+      if (share >= 30) return [255, 193, 7, 220];
+      return [230, 126, 34, 220];
+    };
+
+    return new ScatterplotLayer<CleanEnergySharePoint>({
+      id: 'clean-energy-share-layer',
+      data: this.cleanEnergyShare,
+      getPosition: (d) => [d.lon, d.lat],
+      getRadius: (d) => Math.max(18000, d.cleanSharePct * 700),
+      getFillColor: (d) => colorForShare(d.cleanSharePct),
+      radiusMinPixels: 4,
+      radiusMaxPixels: 16,
+      stroked: true,
+      getLineColor: [255, 255, 255, 210],
+      lineWidthMinPixels: 1,
+      pickable: true,
+    });
+  }
+
+  private createPowerPlantsLayer(): ScatterplotLayer<PowerPlant> {
+    const colorByFuel = (fuel: string): [number, number, number, number] => {
+      const normalized = fuel.toLowerCase();
+      if (normalized.includes('coal')) return [180, 65, 40, 220];
+      if (normalized.includes('gas')) return [70, 130, 180, 220];
+      if (normalized.includes('nuclear')) return [156, 39, 176, 220];
+      if (normalized.includes('hydro')) return [33, 150, 243, 220];
+      if (normalized.includes('solar')) return [255, 193, 7, 220];
+      if (normalized.includes('wind')) return [76, 175, 80, 220];
+      return [120, 120, 120, 220];
+    };
+
+    return new ScatterplotLayer<PowerPlant>({
+      id: 'power-plants-layer',
+      data: this.powerPlants,
+      getPosition: (d) => [d.lon, d.lat],
+      getRadius: (d) => Math.max(18000, Math.sqrt(Math.max(1, d.capacityMw)) * 550),
+      getFillColor: (d) => colorByFuel(d.primaryFuel),
+      radiusMinPixels: 4,
+      radiusMaxPixels: 18,
+      stroked: true,
+      getLineColor: [255, 255, 255, 210],
+      lineWidthMinPixels: 1,
+      pickable: true,
+    });
+  }
+
+  private createAirQualitySitesLayer(): ScatterplotLayer<AirQualitySite> {
+    return new ScatterplotLayer<AirQualitySite>({
+      id: 'air-quality-sites-layer',
+      data: this.airQualitySites,
+      getPosition: (d) => [d.lon, d.lat],
+      getRadius: 30000,
+      getFillColor: [80, 200, 255, 220],
+      radiusMinPixels: 6,
+      radiusMaxPixels: 12,
+      stroked: true,
+      getLineColor: [255, 255, 255, 220],
+      lineWidthMinPixels: 1,
+      pickable: true,
     });
   }
 
@@ -3669,6 +3889,16 @@ export class DeckGLMap {
     this.render();
   }
 
+  public setTemperaturePoints(points: TemperaturePoint[]): void {
+    this.temperaturePoints = points;
+    this.render();
+  }
+
+  public setAirQualitySites(sites: AirQualitySite[]): void {
+    this.airQualitySites = sites;
+    this.render();
+  }
+
   public setNewsLocations(data: Array<{ lat: number; lon: number; title: string; threatLevel: string; timestamp?: Date }>): void {
     const now = Date.now();
     for (const d of data) {
@@ -3755,7 +3985,7 @@ export class DeckGLMap {
   /** Get news items related to a hotspot by keyword matching */
   private getRelatedNews(hotspot: Hotspot): NewsItem[] {
     // High-priority conflict keywords that indicate the news is really about another topic
-    const conflictTopics = ['gaza', 'ukraine', 'russia', 'israel', 'iran', 'china', 'taiwan', 'korea', 'syria'];
+    const conflictTopics = ['gaza', 'ukraine', 'russia', 'israel', 'china', 'taiwan', 'korea', 'syria'];
 
     return this.news
       .map((item) => {

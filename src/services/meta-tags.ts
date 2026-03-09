@@ -1,4 +1,4 @@
-// Dynamic Meta Tags Service for World Monitor
+// Dynamic Meta Tags Service for Global Environmental Monitor
 // Updates OG tags and Twitter Cards for shared stories
 
 interface StoryMeta {
@@ -17,7 +17,7 @@ export function updateMetaTagsForStory(meta: StoryMeta): void {
   const { countryCode, countryName, ciiScore, ciiLevel, trend, type } = meta;
   
   // Generate dynamic content
-  const title = `${countryName} Intelligence Brief | World Monitor`;
+  const title = `${countryName} Environmental Brief | Global Environmental Monitor`;
   const description = generateDescription(ciiScore, ciiLevel, trend, type, countryName);
   const storyUrl = `${BASE_URL}/api/story?c=${countryCode}&t=${type}`;
   let imageUrl = `${BASE_URL}/api/og-story?c=${countryCode}&t=${type}`;
@@ -48,8 +48,12 @@ export function updateMetaTagsForStory(meta: StoryMeta): void {
 }
 
 export function resetMetaTags(): void {
-  const defaultTitle = 'World Monitor - Global Situation with AI Insights';
-  const defaultDesc = 'AI-powered real-time global intelligence dashboard with live news, markets, military tracking, and geopolitical data.';
+  const storedLang = (localStorage.getItem('i18nextLng') || 'en').toLowerCase();
+  const isZh = storedLang.startsWith('zh');
+  const defaultTitle = isZh ? '全球环境监测平台' : 'Global Environmental Monitor';
+  const defaultDesc = isZh
+    ? '面向学生竞赛的环境监测平台：整合空气质量、自然事件、山火、天气预警与气候异常。'
+    : 'Environmental monitoring dashboard for student competition demos: air quality, natural events, wildfires, weather alerts, and climate anomalies.';
   
   setMetaTag('title', defaultTitle);
   setMetaTag('description', defaultDesc);
@@ -96,7 +100,7 @@ function generateDescription(
     parts.push(typeDescriptions[type]);
   }
   
-  return `World Monitor ${parts.join('. ')}. Free, open-source geopolitical intelligence.`;
+  return `Global Environmental Monitor ${parts.join('. ')}. Student competition environmental monitoring demo.`;
 }
 
 function setMetaTag(property: string, content: string): void {
