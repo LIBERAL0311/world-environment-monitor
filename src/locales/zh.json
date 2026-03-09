@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "World Monitor",
-    "description": "AI驱动的全球态势感知"
+    "title": "全球环境监测平台",
+    "description": "面向学生竞赛的全球环境监测平台"
   },
   "countryBrief": {
     "identifying": "正在识别国家...",
@@ -143,7 +143,7 @@
   "panels": {
     "liveNews": "环境概览",
     "markets": "市场",
-    "map": "全球态势",
+    "map": "全球环境态势",
     "techMap": "全球科技",
     "techHubs": "热门科技中心",
     "status": "系统状态",
@@ -702,9 +702,14 @@
       "base": "基地",
       "nuclear": "核设施"
     },
+    "environmentDemo": {
+      "fireFeedUnavailable": "当前演示环境暂不可用",
+      "fireFeedUnavailableNormal": "当前环境山火数据源暂不可用",
+      "sampleDataLoaded": "当前已加载参赛演示数据"
+    },
     "community": {
-      "joinDiscussion": "加入讨论",
-      "openDiscussion": "打开讨论",
+      "joinDiscussion": "演示信息",
+      "openDiscussion": "查看演示说明",
       "dontShowAgain": "不再显示"
     },
     "threatLabels": {
@@ -2011,7 +2016,7 @@
     "new": "新",
     "live": "实时",
     "cached": "已缓存",
-    "unavailable": "数据源暂时不可用",
+    "unavailable": "当前演示环境暂不可用",
     "close": "关闭",
     "currentVariant": "(当前)",
     "retry": "Retry",

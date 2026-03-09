@@ -101,6 +101,7 @@ import type { FeatureCollection, Geometry } from 'geojson';
 export type TimeRange = '1h' | '6h' | '24h' | '48h' | '7d' | 'all';
 export type DeckMapView = 'global' | 'america' | 'mena' | 'eu' | 'asia' | 'latam' | 'africa' | 'oceania';
 type MapInteractionMode = 'flat' | '3d';
+export type ViewMode = '2d' | '3d';
 
 export interface CountryClickPayload {
   lat: number;
@@ -115,6 +116,7 @@ interface DeckMapState {
   view: DeckMapView;
   layers: MapLayers;
   timeRange: TimeRange;
+  viewMode: ViewMode;
 }
 
 interface HotspotWithBreaking extends Hotspot {
@@ -314,6 +316,8 @@ export class DeckGLMap {
   private onCountryClick?: (country: CountryClickPayload) => void;
   private onLayerChange?: (layer: keyof MapLayers, enabled: boolean, source: 'user' | 'programmatic') => void;
   private onStateChange?: (state: DeckMapState) => void;
+  private appMode: 'normal' | 'demo' = 'normal';
+  private onAppModeChange?: (mode: 'normal' | 'demo') => void;
 
   // Highlighted assets
   private highlightedAssets: Record<AssetType, Set<string>> = {
@@ -356,6 +360,9 @@ export class DeckGLMap {
   constructor(container: HTMLElement, initialState: DeckMapState) {
     this.container = container;
     this.state = initialState;
+    if (!this.state.viewMode) {
+      this.state.viewMode = MAP_INTERACTION_MODE === 'flat' ? '2d' : '3d';
+    }
     this.hotspots = [...INTEL_HOTSPOTS];
 
     this.debouncedRebuildLayers = debounce(() => {
@@ -430,15 +437,9 @@ export class DeckGLMap {
       renderWorldCopies: false,
       attributionControl: false,
       interactive: true,
-      ...(MAP_INTERACTION_MODE === 'flat'
-        ? {
-          maxPitch: 0,
-          pitchWithRotate: false,
-          dragRotate: false,
-          touchPitch: false,
-        }
-        : {}),
     });
+
+    this.applyViewMode(this.state.viewMode, false);
 
     const canvas = this.maplibreMap.getCanvas();
     canvas.addEventListener('webglcontextlost', (e) => {
@@ -451,6 +452,32 @@ export class DeckGLMap {
       console.info('[DeckGLMap] WebGL context restored');
       this.maplibreMap?.triggerRepaint();
     });
+  }
+
+
+  private applyViewMode(mode: ViewMode, triggerStateChange: boolean): void {
+    if (!this.maplibreMap) return;
+
+    const is2d = mode === '2d';
+    this.maplibreMap.setProjection({ type: is2d ? 'mercator' : 'globe' });
+
+    if (is2d) {
+      this.maplibreMap.setMaxPitch(0);
+      this.maplibreMap.dragRotate.disable();
+      this.maplibreMap.touchZoomRotate.disableRotation();
+      this.maplibreMap.setPitch(0);
+      this.maplibreMap.setBearing(0);
+    } else {
+      this.maplibreMap.setMaxPitch(70);
+      this.maplibreMap.dragRotate.enable();
+      this.maplibreMap.touchZoomRotate.enableRotation();
+    }
+
+    this.state.viewMode = mode;
+    this.updateViewModeButtons();
+    if (triggerStateChange) {
+      this.onStateChange?.(this.state);
+    }
   }
 
   private initDeck(): void {
@@ -3134,12 +3161,18 @@ export class DeckGLMap {
       ? environmentalGroups.map(renderGroup).join('')
       : layerConfig.map(renderLayerToggle).join('');
 
+    const switchBtnBase = 'font-size:0.68rem;padding:2px 6px;border:1px solid rgba(255,255,255,0.2);border-radius:6px;background:rgba(10,15,25,0.4);line-height:1.1;';
+
     toggles.innerHTML = `
       <div class="toggle-header">
         <span>${t('components.deckgl.layersTitle')}</span>
-        <div class="lang-switch" style="display:inline-flex;gap:4px;margin-left:auto;margin-right:6px;">
-          <button class="lang-btn" data-lang="en" title="English" style="font-size:0.68rem;padding:2px 6px;opacity:${getCurrentLanguage()==='en' ? '1' : '0.65'};">EN</button>
-          <button class="lang-btn" data-lang="zh" title="中文" style="font-size:0.68rem;padding:2px 6px;opacity:${getCurrentLanguage()==='zh' ? '1' : '0.65'};">中文</button>
+        <div class="lang-switch" style="display:inline-grid;grid-template-columns:repeat(3,max-content);gap:4px;margin-left:auto;margin-right:6px;align-items:center;">
+          <button class="mode-btn" data-mode="normal" title="Normal / 常规" style="${switchBtnBase}opacity:${this.appMode==='normal' ? '1' : '0.65'};">Normal / 常规</button>
+          <button class="mode-btn" data-mode="demo" title="Demo / 参赛" style="${switchBtnBase}opacity:${this.appMode==='demo' ? '1' : '0.65'};">Demo / 参赛</button>
+          <button class="viewmode-btn" data-viewmode="2d" title="2D View / 二维" style="${switchBtnBase}opacity:${this.state.viewMode==='2d' ? '1' : '0.65'};">2D</button>
+          <button class="viewmode-btn" data-viewmode="3d" title="3D Globe / 三维地球" style="${switchBtnBase}opacity:${this.state.viewMode==='3d' ? '1' : '0.65'};">3D</button>
+          <button class="lang-btn" data-lang="en" title="English" style="${switchBtnBase}opacity:${getCurrentLanguage()==='en' ? '1' : '0.65'};">EN</button>
+          <button class="lang-btn" data-lang="zh" title="中文" style="${switchBtnBase}opacity:${getCurrentLanguage()==='zh' ? '1' : '0.65'};">中文</button>
         </div>
         <button class="layer-help-btn" title="${t('components.deckgl.layerGuide')}">?</button>
         <button class="toggle-collapse">&#9660;</button>
@@ -3160,6 +3193,22 @@ export class DeckGLMap {
           this.render();
           this.onLayerChange?.(layer, (input as HTMLInputElement).checked, 'user');
         }
+      });
+    });
+
+    toggles.querySelectorAll('.viewmode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = (btn as HTMLElement).getAttribute('data-viewmode') as ViewMode | null;
+        if (!mode) return;
+        this.setViewMode(mode);
+      });
+    });
+
+    toggles.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = (btn as HTMLElement).getAttribute('data-mode') as 'normal' | 'demo' | null;
+        if (!mode) return;
+        this.setAppMode(mode);
       });
     });
 
@@ -3489,6 +3538,40 @@ export class DeckGLMap {
       const toggle = this.container.querySelector(`.layer-toggle[data-layer="${key}"] input`) as HTMLInputElement;
       if (toggle) toggle.checked = value;
     });
+  }
+
+
+  public setViewMode(mode: ViewMode): void {
+    this.applyViewMode(mode, true);
+  }
+
+  public getViewMode(): ViewMode {
+    return this.state.viewMode;
+  }
+
+  private updateViewModeButtons(): void {
+    this.container.querySelectorAll('.viewmode-btn').forEach((btn) => {
+      const mode = (btn as HTMLElement).getAttribute('data-viewmode');
+      (btn as HTMLElement).style.opacity = mode === this.state.viewMode ? '1' : '0.65';
+    });
+  }
+
+  public setAppMode(mode: 'normal' | 'demo'): void {
+    this.appMode = mode;
+    this.container.querySelectorAll('.mode-btn').forEach((btn) => {
+      const btnMode = (btn as HTMLElement).getAttribute('data-mode');
+      (btn as HTMLElement).style.opacity = btnMode === mode ? '1' : '0.65';
+    });
+    this.onAppModeChange?.(mode);
+    this.onStateChange?.(this.state);
+  }
+
+  public setOnAppModeChange(callback: (mode: 'normal' | 'demo') => void): void {
+    this.onAppModeChange = callback;
+  }
+
+  public getAppMode(): 'normal' | 'demo' {
+    return this.appMode;
   }
 
   public getState(): DeckMapState {
@@ -3902,7 +3985,7 @@ export class DeckGLMap {
   /** Get news items related to a hotspot by keyword matching */
   private getRelatedNews(hotspot: Hotspot): NewsItem[] {
     // High-priority conflict keywords that indicate the news is really about another topic
-    const conflictTopics = ['gaza', 'ukraine', 'russia', 'israel', 'iran', 'china', 'taiwan', 'korea', 'syria'];
+    const conflictTopics = ['gaza', 'ukraine', 'russia', 'israel', 'china', 'taiwan', 'korea', 'syria'];
 
     return this.news
       .map((item) => {

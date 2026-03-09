@@ -2741,7 +2741,7 @@ export class MapComponent {
 
   private getRelatedNews(hotspot: Hotspot): NewsItem[] {
     // High-priority conflict keywords that indicate the news is really about another topic
-    const conflictTopics = ['gaza', 'ukraine', 'russia', 'israel', 'iran', 'china', 'taiwan', 'korea', 'syria'];
+    const conflictTopics = ['gaza', 'ukraine', 'russia', 'israel', 'china', 'taiwan', 'korea', 'syria'];
 
     return this.news
       .map((item) => {

@@ -244,6 +244,7 @@ const map = new DeckGLMap(app, {
   layers: allLayersEnabled,
   // Keep harness deterministic regardless of wall-clock date.
   timeRange: 'all',
+  viewMode: '2d',
 });
 
 const DETERMINISTIC_BODY_CLASS = 'e2e-deterministic';

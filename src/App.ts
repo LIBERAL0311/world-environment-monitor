@@ -13,7 +13,7 @@ import { mlWorker } from '@/services/ml-worker';
 import { getAiFlowSettings, subscribeAiFlowChange } from '@/services/ai-flow-settings';
 import { startLearning } from '@/services/country-instability';
 import { dataFreshness } from '@/services/data-freshness';
-import { loadFromStorage, parseMapUrlState, saveToStorage, isMobileDevice } from '@/utils';
+import { loadFromStorage, parseMapUrlState, saveToStorage, isMobileDevice, type AppMode, type ViewMode } from '@/utils';
 import type { ParsedMapUrlState } from '@/utils';
 import { SignalModal, IntelligenceGapBadge } from '@/components';
 import { isDesktopRuntime } from '@/services/runtime';
@@ -54,6 +54,8 @@ export class App {
 
     const PANEL_ORDER_KEY = 'panel-order';
     const PANEL_SPANS_KEY = 'worldmonitor-panel-spans';
+    const APP_MODE_KEY = 'worldmonitor-app-mode';
+    const MAP_VIEW_MODE_KEY = 'worldmonitor-map-view-mode';
 
     const isMobile = isMobileDevice();
     const isDesktopApp = isDesktopRuntime();
@@ -178,8 +180,10 @@ export class App {
     }
 
     let initialUrlState: ParsedMapUrlState | null = parseMapUrlState(window.location.search, mapLayers);
+    const savedAppMode = loadFromStorage<AppMode>(APP_MODE_KEY, 'normal');
+    const savedMapViewMode = loadFromStorage<ViewMode>(MAP_VIEW_MODE_KEY, '2d');
     if (!window.location.search) {
-      const defaultSearch = '?layers=airQualitySites,temperature,powerPlants,cleanEnergyShare,natural,fires,weather,climate&timeRange=7d';
+      const defaultSearch = '?mode=normal&viewMode=2d&layers=airQualitySites,temperature,powerPlants,cleanEnergyShare,natural,fires,weather,climate&timeRange=7d';
       initialUrlState = parseMapUrlState(defaultSearch, mapLayers);
       window.history.replaceState({}, '', `${window.location.pathname}${defaultSearch}`);
     }
@@ -225,6 +229,8 @@ export class App {
       cyberThreatsCache: null,
       disabledSources,
       currentTimeRange: '7d',
+      appMode: initialUrlState?.mode ?? savedAppMode,
+      mapViewMode: initialUrlState?.viewMode ?? savedMapViewMode,
       inFlight: new Set(),
       seenGeoAlerts: new Set(),
       monitors,
@@ -236,7 +242,6 @@ export class App {
       exportPanel: null,
       unifiedSettings: null,
       mobileWarningModal: null,
-      pizzintIndicator: null,
       countryBriefPage: null,
       countryTimeline: null,
       positivePanel: null,
@@ -257,6 +262,9 @@ export class App {
       PANEL_ORDER_KEY,
       PANEL_SPANS_KEY,
     };
+
+    saveToStorage(APP_MODE_KEY, this.state.appMode);
+    saveToStorage(MAP_VIEW_MODE_KEY, this.state.mapViewMode);
 
     // Instantiate modules (callbacks wired after all modules exist)
     this.refreshScheduler = new RefreshScheduler(this.state);
@@ -361,7 +369,6 @@ export class App {
     this.eventHandlers.setupMobileWarning();
     this.eventHandlers.setupPlaybackControl();
     this.eventHandlers.setupStatusPanel();
-    this.eventHandlers.setupPizzIntIndicator();
     this.eventHandlers.setupExportPanel();
     this.eventHandlers.setupUnifiedSettings();
 
@@ -493,7 +500,6 @@ export class App {
       this.refreshScheduler.registerAll([
         { name: 'markets', fn: () => this.dataLoader.loadMarkets(), intervalMs: REFRESH_INTERVALS.markets },
         { name: 'predictions', fn: () => this.dataLoader.loadPredictions(), intervalMs: REFRESH_INTERVALS.predictions },
-        { name: 'pizzint', fn: () => this.dataLoader.loadPizzInt(), intervalMs: 10 * 60 * 1000 },
         { name: 'natural', fn: () => this.dataLoader.loadNatural(), intervalMs: 5 * 60 * 1000, condition: () => this.state.mapLayers.natural },
         { name: 'weather', fn: () => this.dataLoader.loadWeatherAlerts(), intervalMs: 10 * 60 * 1000, condition: () => this.state.mapLayers.weather },
         { name: 'fred', fn: () => this.dataLoader.loadFredData(), intervalMs: 30 * 60 * 1000 },

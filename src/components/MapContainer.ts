@@ -4,7 +4,7 @@
  */
 import { isMobileDevice } from '@/utils';
 import { MapComponent } from './Map';
-import { DeckGLMap, type DeckMapView, type CountryClickPayload } from './DeckGLMap';
+import { DeckGLMap, type DeckMapView, type CountryClickPayload, type ViewMode } from './DeckGLMap';
 import type {
   MapLayers,
   TemperaturePoint,
@@ -48,6 +48,7 @@ export interface MapContainerState {
   view: MapView;
   layers: MapLayers;
   timeRange: TimeRange;
+  viewMode: ViewMode;
 }
 
 interface TechEventMarker {
@@ -170,6 +171,40 @@ export class MapContainer {
     return this.svgMap?.getCenter() ?? null;
   }
 
+
+
+  public setAppMode(mode: 'normal' | 'demo'): void {
+    if (this.useDeckGL) {
+      this.deckGLMap?.setAppMode(mode);
+    }
+  }
+
+  public getAppMode(): 'normal' | 'demo' {
+    if (this.useDeckGL) {
+      return this.deckGLMap?.getAppMode() ?? 'normal';
+    }
+    return 'normal';
+  }
+
+  public onAppModeChanged(callback: (mode: 'normal' | 'demo') => void): void {
+    if (this.useDeckGL) {
+      this.deckGLMap?.setOnAppModeChange(callback);
+    }
+  }
+
+  public setViewMode(mode: ViewMode): void {
+    if (this.useDeckGL) {
+      this.deckGLMap?.setViewMode(mode);
+    }
+  }
+
+  public getViewMode(): ViewMode {
+    if (this.useDeckGL) {
+      return this.deckGLMap?.getViewMode() ?? this.initialState.viewMode;
+    }
+    return '2d';
+  }
+
   public setTimeRange(range: TimeRange): void {
     if (this.useDeckGL) {
       this.deckGLMap?.setTimeRange(range);
@@ -198,7 +233,8 @@ export class MapContainer {
       const state = this.deckGLMap?.getState();
       return state ? { ...state, view: state.view as MapView } : this.initialState;
     }
-    return this.svgMap?.getState() ?? this.initialState;
+    const svgState = this.svgMap?.getState() ?? this.initialState;
+    return { ...svgState, viewMode: this.initialState.viewMode };
   }
 
   // Data setters
@@ -449,7 +485,7 @@ export class MapContainer {
         callback({ ...state, view: state.view as MapView });
       });
     } else {
-      this.svgMap?.onStateChanged(callback);
+      this.svgMap?.onStateChanged((state) => callback({ ...state, viewMode: this.initialState.viewMode }));
     }
   }
 

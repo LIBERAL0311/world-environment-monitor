@@ -1,4 +1,4 @@
-// Dynamic Meta Tags Service for World Monitor
+// Dynamic Meta Tags Service for Global Environmental Monitor
 // Updates OG tags and Twitter Cards for shared stories
 
 interface StoryMeta {
@@ -17,7 +17,7 @@ export function updateMetaTagsForStory(meta: StoryMeta): void {
   const { countryCode, countryName, ciiScore, ciiLevel, trend, type } = meta;
   
   // Generate dynamic content
-  const title = `${countryName} Intelligence Brief | World Monitor`;
+  const title = `${countryName} Environmental Brief | Global Environmental Monitor`;
   const description = generateDescription(ciiScore, ciiLevel, trend, type, countryName);
   const storyUrl = `${BASE_URL}/api/story?c=${countryCode}&t=${type}`;
   let imageUrl = `${BASE_URL}/api/og-story?c=${countryCode}&t=${type}`;
@@ -100,7 +100,7 @@ function generateDescription(
     parts.push(typeDescriptions[type]);
   }
   
-  return `World Monitor ${parts.join('. ')}. Free, open-source geopolitical intelligence.`;
+  return `Global Environmental Monitor ${parts.join('. ')}. Student competition environmental monitoring demo.`;
 }
 
 function setMetaTag(property: string, content: string): void {

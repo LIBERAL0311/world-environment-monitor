@@ -10,8 +10,8 @@ import type { CountryTimeline } from '@/components/CountryTimeline';
 import type { PlaybackControl } from '@/components';
 import type { ExportPanel } from '@/utils';
 import type { UnifiedSettings } from '@/components/UnifiedSettings';
-import type { MobileWarningModal, PizzIntIndicator } from '@/components';
-import type { ParsedMapUrlState } from '@/utils';
+import type { MobileWarningModal } from '@/components';
+import type { ParsedMapUrlState, AppMode, ViewMode } from '@/utils';
 import type { PositiveNewsFeedPanel } from '@/components/PositiveNewsFeedPanel';
 import type { CountersPanel } from '@/components/CountersPanel';
 import type { ProgressChartsPanel } from '@/components/ProgressChartsPanel';
@@ -69,6 +69,8 @@ export interface AppContext {
 
   disabledSources: Set<string>;
   currentTimeRange: TimeRange;
+  appMode: AppMode;
+  mapViewMode: ViewMode;
 
   inFlight: Set<string>;
   seenGeoAlerts: Set<string>;
@@ -82,7 +84,6 @@ export interface AppContext {
   exportPanel: ExportPanel | null;
   unifiedSettings: UnifiedSettings | null;
   mobileWarningModal: MobileWarningModal | null;
-  pizzintIndicator: PizzIntIndicator | null;
   countryBriefPage: CountryBriefPage | null;
   countryTimeline: CountryTimeline | null;
 

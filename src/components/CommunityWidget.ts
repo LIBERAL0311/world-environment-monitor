@@ -1,8 +1,6 @@
 import { t } from '@/services/i18n';
 
 const DISMISSED_KEY = 'wm-community-dismissed';
-const DISCUSSION_URL = 'https://github.com/koala73/worldmonitor/discussions/94';
-
 export function mountCommunityWidget(): void {
   if (localStorage.getItem(DISMISSED_KEY) === 'true') return;
   if (document.querySelector('.community-widget')) return;
@@ -13,7 +11,7 @@ export function mountCommunityWidget(): void {
     <div class="cw-pill">
       <div class="cw-dot"></div>
       <span class="cw-text">${t('components.community.joinDiscussion')}</span>
-      <a class="cw-cta" href="${DISCUSSION_URL}" target="_blank" rel="noopener">${t('components.community.openDiscussion')}</a>
+      <span class="cw-cta">${t('components.community.openDiscussion')}</span>
       <button class="cw-close" aria-label="${t('common.close')}">&times;</button>
     </div>
     <button class="cw-dismiss">${t('components.community.dontShowAgain')}</button>

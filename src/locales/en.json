@@ -1,7 +1,7 @@
 {
   "app": {
-    "title": "World Monitor",
-    "description": "Global Situation with AI Insights"
+    "title": "Global Environmental Monitor",
+    "description": "Global Environmental Monitoring for Student Competition"
   },
   "countryBrief": {
     "identifying": "Identifying country...",
@@ -143,7 +143,7 @@
   "panels": {
     "liveNews": "Environmental Overview",
     "markets": "Markets",
-    "map": "Global Situation",
+    "map": "Global Environmental Status",
     "techMap": "Global Tech",
     "techHubs": "Hot Tech Hubs",
     "status": "System Status",
@@ -748,9 +748,14 @@
       "base": "Base",
       "nuclear": "Nuclear"
     },
+    "environmentDemo": {
+      "fireFeedUnavailable": "Temporarily unavailable in current demo environment",
+      "fireFeedUnavailableNormal": "Wildfire feed temporarily unavailable in current environment",
+      "sampleDataLoaded": "Sample data loaded for presentation"
+    },
     "community": {
-      "joinDiscussion": "Join the Discussion",
-      "openDiscussion": "Open Discussion",
+      "joinDiscussion": "Demo Information",
+      "openDiscussion": "View Demo Notes",
       "dontShowAgain": "Don't show again"
     },
     "threatLabels": {
@@ -1468,7 +1473,7 @@
       "cleanEnergyShare": "Clean Energy Share",
       "monitoringReady": "Monitoring ready",
       "limitedCoverage": "Limited data coverage",
-      "sourceTemporarilyUnavailable": "Source temporarily unavailable",
+      "sourceTemporarilyUnavailable": "Temporarily unavailable in current demo environment",
       "demoModeActive": "Demo mode active",
       "noCurrentAlertSignal": "No current alert signal",
       "sourceCoverageValue": "{{active}} of {{total}} sources online",
@@ -2108,7 +2113,7 @@
     "new": "NEW",
     "live": "LIVE",
     "cached": "CACHED",
-    "unavailable": "Source temporarily unavailable",
+    "unavailable": "Temporarily unavailable in current demo environment",
     "close": "Close",
     "currentVariant": "(current)",
     "retry": "Retry",

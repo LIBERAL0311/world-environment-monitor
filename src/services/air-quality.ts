@@ -97,7 +97,17 @@ class MockAirQualityAdapter implements AirQualityAdapter {
 const PRIMARY_ADAPTER: AirQualityAdapter = new OpenMeteoAirQualityAdapter();
 const FALLBACK_ADAPTER: AirQualityAdapter = new MockAirQualityAdapter();
 
-export async function fetchAirQualitySites(): Promise<AirQualitySite[]> {
+interface FetchAirQualityOptions {
+  mode?: 'normal' | 'demo';
+}
+
+export async function fetchAirQualitySites(options: FetchAirQualityOptions = {}): Promise<AirQualitySite[]> {
+  const mode = options.mode ?? 'normal';
+
+  if (mode === 'demo') {
+    return FALLBACK_ADAPTER.fetchSites();
+  }
+
   try {
     const primarySites = await PRIMARY_ADAPTER.fetchSites();
     if (primarySites.length > 0) return primarySites;

@@ -6,13 +6,11 @@
  * Server-side edge functions are consolidated in the handler.
  */
 
-// PizzINT dashboard + GDELT tensions
+// GDELT tensions
 export {
-  fetchPizzIntStatus,
   fetchGdeltTensions,
-  getPizzIntStatus,
   getGdeltStatus,
-} from '../pizzint';
+} from '../gdelt-tensions';
 
 // Risk scores (CII + strategic risk)
 export {

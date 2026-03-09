@@ -21,6 +21,18 @@ const TEMPERATURE_POINTS: TemperatureSamplePoint[] = [
   { id: 'moscow', name: 'Moscow', nameZh: '莫斯科', lat: 55.7558, lon: 37.6173 },
 ];
 
+const TEMPERATURE_FALLBACK: TemperaturePoint[] = TEMPERATURE_POINTS.map((point, index) => ({
+  id: point.id,
+  name: point.name,
+  nameZh: point.nameZh,
+  lat: point.lat,
+  lon: point.lon,
+  temperature: 14 + (index % 7) * 2.8,
+  unit: '°C',
+  timestamp: '2026-01-01T12:00:00Z',
+  source: 'Bundled Showcase Dataset',
+}));
+
 interface OpenMeteoResponse {
   current?: {
     time?: string;
@@ -28,7 +40,11 @@ interface OpenMeteoResponse {
   };
 }
 
-export async function fetchTemperaturePoints(): Promise<TemperaturePoint[]> {
+export async function fetchTemperaturePoints(options: { mode?: 'normal' | 'demo' } = {}): Promise<TemperaturePoint[]> {
+  const mode = options.mode ?? 'normal';
+  if (mode === 'demo') {
+    return TEMPERATURE_FALLBACK.map((item) => ({ ...item }));
+  }
   const results = await Promise.allSettled(
     TEMPERATURE_POINTS.map(async (point): Promise<TemperaturePoint> => {
       const url = new URL('https://api.open-meteo.com/v1/forecast');
@@ -59,7 +75,11 @@ export async function fetchTemperaturePoints(): Promise<TemperaturePoint[]> {
     })
   );
 
-  return results
+  const liveResults = results
     .filter((r): r is PromiseFulfilledResult<TemperaturePoint> => r.status === 'fulfilled')
     .map((r) => r.value);
+
+  if (liveResults.length > 0) return liveResults;
+
+  return TEMPERATURE_FALLBACK.map((item) => ({ ...item, source: 'Bundled Fallback Dataset' }));
 }

@@ -1,6 +1,9 @@
 import type { MapLayers } from '@/types';
 import type { MapView, TimeRange } from '@/components/Map';
 
+export type AppMode = 'normal' | 'demo';
+export type ViewMode = '2d' | '3d';
+
 const LAYER_KEYS: (keyof MapLayers)[] = [
   'airQualitySites',
   'temperature',
@@ -50,6 +53,8 @@ export interface ParsedMapUrlState {
   timeRange?: TimeRange;
   layers?: MapLayers;
   country?: string;
+  mode?: AppMode;
+  viewMode?: ViewMode;
 }
 
 const clamp = (value: number, min: number, max: number): number =>
@@ -83,6 +88,16 @@ export function parseMapUrlState(
   const countryParam = params.get('country');
   const country = countryParam && /^[A-Z]{2}$/i.test(countryParam.trim()) ? countryParam.trim().toUpperCase() : undefined;
 
+  const modeParam = params.get('mode');
+  const mode: AppMode | undefined = modeParam === 'demo' || modeParam === 'normal'
+    ? modeParam
+    : undefined;
+
+  const viewModeParam = params.get('viewMode');
+  const viewMode: ViewMode | undefined = viewModeParam === '2d' || viewModeParam === '3d'
+    ? viewModeParam
+    : undefined;
+
   const layersParam = params.get('layers');
   let layers: MapLayers | undefined;
   if (layersParam !== null) {
@@ -113,6 +128,8 @@ export function parseMapUrlState(
     timeRange,
     layers,
     country,
+    mode,
+    viewMode,
   };
 }
 
@@ -125,6 +142,8 @@ export function buildMapUrl(
     timeRange: TimeRange;
     layers: MapLayers;
     country?: string;
+    mode?: AppMode;
+    viewMode?: ViewMode;
   }
 ): string {
   const url = new URL(baseUrl);
@@ -144,6 +163,14 @@ export function buildMapUrl(
 
   if (state.country) {
     params.set('country', state.country);
+  }
+
+  if (state.mode) {
+    params.set('mode', state.mode);
+  }
+
+  if (state.viewMode) {
+    params.set('viewMode', state.viewMode);
   }
 
   url.search = params.toString();
